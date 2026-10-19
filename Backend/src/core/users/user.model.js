@@ -227,6 +227,11 @@ const userSchema = new mongoose.Schema(
             type: String,
             default: 'USER'
         },
+        welcomeWhatsAppSent: {
+            type: Boolean,
+            default: false
+        },
+
         currentLocation: {
             type: currentLocationSchema,
             default: () => ({})

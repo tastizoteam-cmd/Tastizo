@@ -3538,6 +3538,17 @@ export async function approveRestaurant(id) {
             }
         }
 
+        const restaurantPhone = updated.ownerPhone || updated.primaryContactNumber;
+        if (restaurantPhone) {
+            try {
+                const { sendRestaurantWelcomeTemplate } = await import('../../../../services/whatsapp.service.js');
+                await sendRestaurantWelcomeTemplate(restaurantPhone, updated.restaurantName || updated.ownerName || 'Restaurant Partner');
+            } catch (err) {
+                console.error('Failed to send WhatsApp restaurant welcome message:', err);
+            }
+        }
+
+
         try {
             await FoodRestaurantCommission.findOneAndUpdate(
                 { restaurantId: updated._id },
@@ -4804,6 +4815,16 @@ export async function approveDeliveryPartner(id) {
             console.error('Failed to send approval email:', err);
         }
     }
+
+    if (partner.phone) {
+        try {
+            const { sendDeliveryPartnerWelcomeTemplate } = await import('../../../../services/whatsapp.service.js');
+            await sendDeliveryPartnerWelcomeTemplate(partner.phone, partner.name || 'Delivery Partner');
+        } catch (err) {
+            console.error('Failed to send WhatsApp delivery partner welcome message:', err);
+        }
+    }
+
 
     try {
         const { notifyOwnerSafely } = await import('../../../../core/notifications/firebase.service.js');

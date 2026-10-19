@@ -634,8 +634,24 @@ export const verifyUserOtpAndLogin = async (
 
   const session = await createUserSession(userDoc);
 
+  // Send welcome WhatsApp message on user login (if not sent yet and phone is a valid mobile number)
+  if (!userDoc.welcomeWhatsAppSent && userDoc.phone && !userDoc.phone.startsWith('apple_') && !userDoc.phone.startsWith('google_')) {
+    try {
+      const { sendUserWelcomeTemplate } = await import('../../services/whatsapp.service.js');
+      const displayName = userDoc.name || 'Foodie';
+      sendUserWelcomeTemplate(userDoc.phone, displayName).catch((err) => {
+        logger?.warn?.({ err }, 'WhatsApp welcome user message failed');
+      });
+      userDoc.welcomeWhatsAppSent = true;
+      await userDoc.save().catch(() => {});
+    } catch (e) {
+      logger?.warn?.({ err: e }, 'Failed to dispatch WhatsApp welcome user message');
+    }
+  }
+
   return { ...session, isNewUser };
 };
+
 
 export const adminLogin = async (email, password) => {
   if (!email || !password) {

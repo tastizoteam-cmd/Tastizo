@@ -68,6 +68,13 @@ export const config = {
     startMessagingApiKey: process.env.START_MESSAGING_API_KEY,
     startMessagingTemplateId: process.env.START_MESSAGING_TEMPLATE_ID || '39beb731-de09-4a1d-bbbf-3cc9a12936f9',
 
+    // WhatsApp Cloud API Config
+    whatsappApiToken: sanitizeEnvValue(process.env.WHATSAPP_API_TOKEN),
+    whatsappPhoneNumberId: sanitizeEnvValue(process.env.WHATSAPP_PHONE_NUMBER_ID),
+    whatsappDisplayPhoneNumber: sanitizeEnvValue(process.env.WHATSAPP_DISPLAY_PHONE_NUMBER),
+    whatsappApiVersion: sanitizeEnvValue(process.env.WHATSAPP_API_VERSION) || 'v21.0',
+
+
     // Rate limiting
     rateLimitWindowMinutes: Number(process.env.RATE_LIMIT_WINDOW || 15),
     rateLimitMaxRequests: Number(process.env.RATE_LIMIT_MAX || 100),
