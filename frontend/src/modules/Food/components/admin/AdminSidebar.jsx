@@ -243,6 +243,20 @@ export default function AdminSidebar({ isOpen = false, onClose, onCollapseChange
   }
 
   const [isCollapsed, setIsCollapsed] = useState(() => getInitialStates().isCollapsed)
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth < 1024 : false
+  )
+
+  useEffect(() => {
+    if (typeof window === "undefined") return
+    const handleResize = () => {
+      setIsMobileViewport(window.innerWidth < 1024)
+    }
+    window.addEventListener("resize", handleResize)
+    return () => window.removeEventListener("resize", handleResize)
+  }, [])
+
+  const effectiveCollapsed = isCollapsed && !isMobileViewport
   const [expandedSections, setExpandedSections] = useState(() => {
     const initialState = getInitialStates().expandedSections
     const state = {}
@@ -446,17 +460,17 @@ export default function AdminSidebar({ isOpen = false, onClose, onCollapseChange
             isActive(item.path)
               ? "bg-white/10 text-white border border-white/15 font-semibold"
               : "text-neutral-300 hover:bg-white/5 hover:text-white",
-            isCollapsed && "justify-center px-2"
+            effectiveCollapsed && "justify-center px-2"
           )}
           style={{ animationDelay: `${index * 0.05}s` }}
-          title={isCollapsed ? item.label : undefined}
+          title={effectiveCollapsed ? item.label : undefined}
         >
           <Icon className={cn(
             "shrink-0 transition-all duration-300 text-left",
             isInSection ? "w-4 h-4" : "w-4 h-4",
             isActive(item.path) ? "text-white scale-110" : "text-neutral-300"
           )} />
-          {!isCollapsed && (
+          {!effectiveCollapsed && (
             <div className="flex-1 flex items-center justify-between overflow-hidden">
               <span className={cn("text-left truncate", isInSection ? "font-semibold" : "font-medium")}>
                 {item.label}
@@ -468,7 +482,7 @@ export default function AdminSidebar({ isOpen = false, onClose, onCollapseChange
               )}
             </div>
           )}
-          {isCollapsed && getBadgeCount(item.label, item.path) > 0 && (
+          {effectiveCollapsed && getBadgeCount(item.label, item.path) > 0 && (
             <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-red-600 rounded-full border-2 border-neutral-950" />
           )}
         </Link>
@@ -480,7 +494,7 @@ export default function AdminSidebar({ isOpen = false, onClose, onCollapseChange
       const sectionKey = item.label.toLowerCase().replace(/\s+/g, "")
       const isExpanded = expandedSections[sectionKey] || false
 
-      if (isCollapsed) {
+      if (effectiveCollapsed) {
         return (
           <div key={index} className="menu-item-animate" style={{ animationDelay: `${index * 0.05}s` }}>
             <button
@@ -639,17 +653,18 @@ export default function AdminSidebar({ isOpen = false, onClose, onCollapseChange
       `}</style>
       <div
         className={cn(
-          "bg-neutral-950 border-r border-neutral-800/60 h-screen fixed left-0 top-0 z-50 flex flex-col overflow-hidden",
+          "bg-neutral-950 border-r border-neutral-800/60 h-dvh lg:h-screen fixed left-0 top-0 z-50 flex flex-col overflow-hidden",
           "transform transition-all duration-300 ease-in-out",
           "lg:translate-x-0",
           isOpen ? "translate-x-0" : "-translate-x-full",
-          isCollapsed ? "w-20" : "w-80"
+          "w-[84vw] max-w-80 lg:max-w-none",
+          effectiveCollapsed ? "lg:w-20" : "lg:w-80"
         )}
       >
         {/* Header with Logo and Brand */}
         <div className="shrink-0 px-3 py-3 border-b border-neutral-800/60 bg-neutral-900 animate-[fadeIn_0.4s_ease-out]">
           <div className="flex items-center justify-between mb-3">
-            {!isCollapsed && (
+            {!effectiveCollapsed && (
               <div className="flex items-center gap-2 animate-[slideIn_0.3s_ease-out]">
                 <div className="w-24 h-12 rounded-lg flex items-center justify-center shadow-black/20">
                   {logoUrl ? (
@@ -674,7 +689,7 @@ export default function AdminSidebar({ isOpen = false, onClose, onCollapseChange
                 </div>
               </div>
             )}
-            {isCollapsed && (
+            {effectiveCollapsed && (
               <div className="w-full flex items-center justify-center">
                 <div className="w-10 h-10 rounded-lg bg-white/5 flex items-center justify-center shadow-lg shadow-black/20 ring-1 ring-white/10">
                   {logoUrl || companyName ? (
@@ -698,10 +713,10 @@ export default function AdminSidebar({ isOpen = false, onClose, onCollapseChange
             <div className="flex items-center gap-2">
               <button
                 onClick={toggleCollapse}
-                className="text-neutral-300 hover:text-white transition-all duration-200 hover:scale-110 p-1.5 rounded-lg hover:bg-white/5"
-                title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+                className="hidden lg:inline-flex text-neutral-300 hover:text-white transition-all duration-200 hover:scale-110 p-1.5 rounded-lg hover:bg-white/5"
+                title={effectiveCollapsed ? "Expand sidebar" : "Collapse sidebar"}
               >
-                {isCollapsed ? (
+                {effectiveCollapsed ? (
                   <ChevronRight className="w-4 h-4" />
                 ) : (
                   <ChevronLeft className="w-4 h-4" />
@@ -709,7 +724,7 @@ export default function AdminSidebar({ isOpen = false, onClose, onCollapseChange
               </button>
               <button
                 onClick={onClose}
-                className="lg:hidden text-neutral-300 hover:text-white transition-all duration-200 hover:scale-110"
+                className="lg:hidden text-neutral-300 hover:text-white transition-all duration-200 hover:scale-110 p-1.5 rounded-lg hover:bg-white/5"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -717,7 +732,7 @@ export default function AdminSidebar({ isOpen = false, onClose, onCollapseChange
           </div>
 
           {/* Admin Panel Label */}
-          {!isCollapsed && (
+          {!effectiveCollapsed && (
             <div className="mb-3 animate-[slideIn_0.4s_ease-out_0.1s_both]">
               <h2 className="text-sm font-semibold text-neutral-300 uppercase tracking-wider text-left">
                 Admin Panel
@@ -726,7 +741,7 @@ export default function AdminSidebar({ isOpen = false, onClose, onCollapseChange
           )}
 
           {/* Search Bar */}
-          {!isCollapsed && (
+          {!effectiveCollapsed && (
             <div className="relative animate-[slideIn_0.4s_ease-out_0.2s_both]">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-neutral-400 w-4 h-4 z-10 transition-colors duration-200" />
               <Input
@@ -775,7 +790,7 @@ export default function AdminSidebar({ isOpen = false, onClose, onCollapseChange
                     )}
                     style={{ animationDelay: `${index * 0.1}s` }}
                   >
-                    {!isCollapsed && (
+                    {!effectiveCollapsed && (
                       <div className="px-3 py-2 mb-2 flex items-center gap-2">
                         <span className="text-neutral-400 font-bold text-sm uppercase tracking-wider text-left">
                           {item.label}

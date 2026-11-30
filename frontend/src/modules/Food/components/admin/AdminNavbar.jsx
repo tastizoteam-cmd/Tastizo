@@ -267,25 +267,25 @@ export default function AdminNavbar({ onMenuClick }) {
 
   return (
     <>
-      <header className="sticky top-0 z-50 bg-white border-b border-neutral-200 shadow-sm">
-        <div className="flex items-center justify-between px-6 py-3">
+      <header className="sticky top-0 z-40 bg-white border-b border-neutral-200 shadow-sm">
+        <div className="flex items-center justify-between px-3 sm:px-6 py-2.5 sm:py-3">
           {/* Left: Logo and Mobile Menu */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               onClick={onMenuClick}
-              className="lg:hidden p-2 rounded-md text-neutral-700 hover:bg-neutral-100 hover:text-black transition-colors"
+              className="lg:hidden p-2 rounded-md text-neutral-700 hover:bg-neutral-100 hover:text-black transition-colors shrink-0"
               aria-label="Toggle menu"
             >
               <Menu className="w-5 h-5" />
             </button>
             {/* Logo */}
-            <div className="flex items-center gap-2">
-              <div className="w-24 h-12 rounded-lg bg-white flex items-center justify-center ring-neutral-200">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-20 sm:w-24 h-10 sm:h-12 rounded-lg bg-white flex items-center justify-center ring-neutral-200 shrink-0">
                 {businessSettings?.logo?.url ? (
                   <img
                     src={businessSettings.logo.url}
                     alt={businessSettings.companyName || "Company"}
-                    className="w-24 h-10 object-contain"
+                    className="w-20 sm:w-24 h-8 sm:h-10 object-contain"
                     loading="lazy"
                     onError={(e) => {
                       // Fallback to default logo if company logo fails to load
@@ -298,7 +298,7 @@ export default function AdminNavbar({ onMenuClick }) {
                       {businessSettings.companyName}
                     </span>
                   ) : (
-                    <img src={quickSpicyLogo} alt={businessSettings?.companyName || "Company"} className="w-24 h-10 object-contain" loading="lazy" />
+                    <img src={quickSpicyLogo} alt={businessSettings?.companyName || "Company"} className="w-20 sm:w-24 h-8 sm:h-10 object-contain" loading="lazy" />
                   )
                 )}
               </div>
@@ -320,30 +320,30 @@ export default function AdminNavbar({ onMenuClick }) {
           </div>
 
           {/* Right: User Profile */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <button
               onClick={() => setSearchOpen(true)}
-              className="md:hidden relative h-11 w-11 rounded-full border border-neutral-200 bg-neutral-50 text-neutral-700 flex items-center justify-center hover:bg-neutral-100 transition-colors"
+              className="md:hidden relative h-9 w-9 sm:h-11 sm:w-11 rounded-full border border-neutral-200 bg-neutral-50 text-neutral-700 flex items-center justify-center hover:bg-neutral-100 transition-colors"
               aria-label="Search"
             >
-              <Search className="w-5 h-5" />
+              <Search className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
             <Popover open={notificationsOpen} onOpenChange={setNotificationsOpen}>
               <PopoverTrigger asChild>
                 <button
                   type="button"
-                  className="relative h-11 w-11 rounded-full border border-neutral-200 bg-neutral-50 text-neutral-700 flex items-center justify-center hover:bg-neutral-100 transition-colors"
+                  className="relative h-9 w-9 sm:h-11 sm:w-11 rounded-full border border-neutral-200 bg-neutral-50 text-neutral-700 flex items-center justify-center hover:bg-neutral-100 transition-colors"
                   aria-label="Notifications"
                 >
-                  <Bell className="w-5 h-5" />
+                  <Bell className="w-4 h-4 sm:w-5 sm:h-5" />
                   {notificationCount > 0 && (
-                    <span className="absolute top-2 right-2 min-w-4 h-4 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center px-1">
+                    <span className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 min-w-4 h-4 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center px-1">
                       {notificationCount > 9 ? "9+" : notificationCount}
                     </span>
                   )}
                 </button>
               </PopoverTrigger>
-              <PopoverContent className="w-96 p-0 mt-2 border border-neutral-200 shadow-2xl rounded-2xl overflow-hidden" align="end">
+              <PopoverContent className="w-[calc(100vw-1.5rem)] sm:w-96 max-w-96 p-0 mt-2 border border-neutral-200 shadow-2xl rounded-2xl overflow-hidden" align="end">
                 <div className="bg-white">
                   <div className="px-4 py-3 border-b border-neutral-200 flex items-center justify-between">
                     <div>
@@ -400,8 +400,27 @@ export default function AdminNavbar({ onMenuClick }) {
             {/* User Profile */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <div className="flex items-center gap-2 pl-3 border-l border-neutral-200 cursor-pointer hover:bg-neutral-100 rounded-md px-2 py-1 transition-colors">
-
+                <div className="flex items-center gap-2 pl-2 sm:pl-3 border-l border-neutral-200 cursor-pointer hover:bg-neutral-100 rounded-md px-1.5 sm:px-2 py-1 transition-colors">
+                  <div className="md:hidden h-9 w-9 rounded-full bg-neutral-100 border border-neutral-300 flex items-center justify-center overflow-hidden shrink-0">
+                    {adminData?.profileImage && adminData.profileImage.trim() ? (
+                      <img
+                        src={adminData.profileImage}
+                        alt={adminData?.name || "Admin"}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <span className="text-xs font-semibold text-neutral-700">
+                        {adminData?.name
+                          ? adminData.name
+                              .split(" ")
+                              .map((n) => n[0])
+                              .join("")
+                              .toUpperCase()
+                              .substring(0, 2)
+                          : "AD"}
+                      </span>
+                    )}
+                  </div>
                   <div className="hidden md:block">
                     <p className="text-sm font-medium text-neutral-900">
                       {adminData?.name || "Admin User"}
@@ -502,12 +521,12 @@ export default function AdminNavbar({ onMenuClick }) {
       {/* Search Modal */}
       <Dialog open={searchOpen} onOpenChange={setSearchOpen}>
         <DialogContent className="max-w-2xl p-0 bg-white opacity-0 data-[state=open]:opacity-100 data-[state=closed]:opacity-0 transition-opacity duration-200 ease-in-out data-[state=open]:scale-100 data-[state=closed]:scale-100 border border-neutral-200">
-          <DialogHeader className="p-6 pb-4 border-b border-neutral-200">
-            <DialogTitle className="text-xl font-semibold text-neutral-900">
+          <DialogHeader className="p-4 sm:p-6 pb-3 sm:pb-4 border-b border-neutral-200">
+            <DialogTitle className="text-lg sm:text-xl font-semibold text-neutral-900">
               Universal Search
             </DialogTitle>
           </DialogHeader>
-          <div className="p-6">
+          <div className="p-4 sm:p-6">
             <div className="relative mb-6">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" />
               <Input

@@ -195,8 +195,8 @@ export default function AdminHome() {
   ].join(" + ")
 
   return (
-    <div className="px-4 pb-10 lg:px-6 pt-4">
-      <div className="relative overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-[0_30px_120px_-60px_rgba(0,0,0,0.28)]">
+    <div className="px-2.5 sm:px-4 pb-8 sm:pb-10 lg:px-6 pt-3 sm:pt-4">
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-neutral-200 bg-white shadow-[0_30px_120px_-60px_rgba(0,0,0,0.28)]">
         {isLoading && (
           <div className="absolute inset-0 z-20 flex items-center justify-center bg-white/70 backdrop-blur-sm">
             <div className="flex items-center gap-3 rounded-full bg-white px-4 py-2 text-sm text-neutral-700 ring-1 ring-neutral-200">
@@ -206,17 +206,17 @@ export default function AdminHome() {
           </div>
         )}
 
-        <div className="flex flex-col gap-4 border-b border-neutral-200 bg-linear-to-br from-white via-neutral-50 to-neutral-100 px-6 py-5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-3 sm:gap-4 border-b border-neutral-200 bg-linear-to-br from-white via-neutral-50 to-neutral-100 px-4 sm:px-6 py-4 sm:py-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-4">
             <div>
               <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">Admin Overview</p>
-              <h1 className="text-2xl font-semibold text-neutral-900">Operations Command</h1>
+              <h1 className="text-xl sm:text-2xl font-semibold text-neutral-900">Operations Command</h1>
             </div>
 
           </div>
-          <div className="flex flex-wrap gap-3">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 sm:gap-3 w-full lg:w-auto">
             <Select value={selectedZone} onValueChange={setSelectedZone}>
-              <SelectTrigger className="min-w-[160px] border-neutral-300 bg-white text-neutral-900">
+              <SelectTrigger className="w-full sm:min-w-[160px] border-neutral-300 bg-white text-neutral-900">
                 <SelectValue placeholder="All zones" />
               </SelectTrigger>
               <SelectContent className="border-neutral-200 bg-white text-neutral-900">
@@ -229,7 +229,7 @@ export default function AdminHome() {
               </SelectContent>
             </Select>
             <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
-              <SelectTrigger className="min-w-[140px] border-neutral-300 bg-white text-neutral-900">
+              <SelectTrigger className="w-full sm:min-w-[140px] border-neutral-300 bg-white text-neutral-900">
                 <SelectValue placeholder="Overall" />
               </SelectTrigger>
               <SelectContent className="border-neutral-200 bg-white text-neutral-900">
@@ -243,8 +243,8 @@ export default function AdminHome() {
           </div>
         </div>
 
-        <div className="space-y-6 px-6 py-6">
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div className="space-y-4 sm:space-y-6 px-3 sm:px-6 py-4 sm:py-6">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-4">
             <MetricCard
               title="Gross revenue"
               value={formatCurrency(revenueTotal)}
@@ -660,12 +660,12 @@ function MetricCard({ title, value, helper, icon, accent, path, breakdown }) {
       className="group relative overflow-hidden border-neutral-200 bg-white p-0 cursor-pointer transition-all duration-300 hover:shadow-xl hover:-translate-y-1 active:scale-[0.98]"
       onClick={() => path && navigate(path)}
     >
-      <CardContent className="relative flex flex-col gap-2 px-4 pb-4 pt-4 h-full">
+      <CardContent className="relative flex flex-col gap-2 px-3 pb-3 pt-3 sm:px-4 sm:pb-4 sm:pt-4 h-full">
         <div className={`absolute inset-0 opacity-40 transition-opacity duration-300 group-hover:opacity-60 ${accent}`} />
         <div className="relative flex items-center justify-between z-10">
-          <div className="flex-1 min-w-0 mr-2">
-            <p className="text-[10px] uppercase tracking-[0.18em] text-neutral-500 font-bold mb-1 truncate">{title}</p>
-            <p className="text-xl font-bold text-neutral-900 leading-tight mb-1">{value}</p>
+          <div className="flex-1 min-w-0 mr-1.5 sm:mr-2">
+            <p className="text-[9px] sm:text-[10px] uppercase tracking-[0.14em] sm:tracking-[0.18em] text-neutral-500 font-bold mb-1 truncate">{title}</p>
+            <p className="text-base sm:text-xl font-bold text-neutral-900 leading-tight mb-1 truncate">{value}</p>
             {breakdown && breakdown.length > 0 && (
               <div className="flex flex-col gap-0.5 mt-1.5 mb-2 pl-1 border-l-2 border-indigo-200 dark:border-indigo-800">
                 {breakdown.map((item, idx) => (
@@ -677,7 +677,7 @@ function MetricCard({ title, value, helper, icon, accent, path, breakdown }) {
             )}
             <p className="text-[10px] text-neutral-500 font-medium line-clamp-1">{helper}</p>
           </div>
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/90 ring-1 ring-neutral-200 shadow-sm transition-all duration-300 group-hover:scale-110 group-hover:rotate-6 group-hover:shadow-md">
+          <div className="flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-white/90 ring-1 ring-neutral-200 shadow-sm transition-all duration-300 group-hover:scale-110 group-hover:rotate-6 group-hover:shadow-md">
             {icon}
           </div>
         </div>

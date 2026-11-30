@@ -187,6 +187,23 @@ export const requestDeliveryWithdrawal = async (deliveryPartnerId, payload) => {
         status: 'pending'
     });
 
+    try {
+        const { notifyAdminsSafely } = await import('../../../../core/notifications/firebase.service.js');
+        void notifyAdminsSafely({
+            title: '💸 New Delivery Withdrawal Request',
+            body: `Delivery partner "${partner.name || 'Rider'}" has requested a withdrawal of ₹${amount}.`,
+            data: {
+                type: 'withdrawal_request',
+                subType: 'delivery_partner',
+                id: String(withdrawal._id),
+                deliveryPartnerId: String(deliveryPartnerId)
+            }
+        });
+    } catch (err) {
+        // eslint-disable-next-line no-console
+        console.error('Failed to notify admins of delivery withdrawal request:', err);
+    }
+
     return withdrawal;
 };
 
