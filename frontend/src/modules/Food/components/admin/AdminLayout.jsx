@@ -3,6 +3,7 @@ import { Outlet } from "react-router-dom"
 import AdminSidebar from "./AdminSidebar"
 import AdminNavbar from "./AdminNavbar"
 import { API_BASE_URL } from "@food/api/config"
+import { registerWebPushForCurrentModule } from "@food/utils/firebaseMessaging"
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
@@ -25,6 +26,9 @@ export default function AdminLayout() {
     } catch (e) {
       debugError('Error loading sidebar collapsed state:', e)
     }
+    registerWebPushForCurrentModule("/admin").catch((e) => {
+      debugWarn("Admin FCM registration failed:", e)
+    })
   }, [])
 
   const handleCollapseChange = (collapsed) => {

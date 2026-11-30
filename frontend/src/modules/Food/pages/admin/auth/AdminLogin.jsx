@@ -3,6 +3,7 @@ import { useNavigate, Link } from "react-router-dom"
 import { motion } from "framer-motion"
 import { adminAPI } from "@food/api"
 import { setAuthData } from "@food/utils/auth"
+import { registerWebPushForCurrentModule } from "@food/utils/firebaseMessaging"
 import { ShieldCheck, Heart, ArrowRight, Loader2, Mail, Lock, Eye, EyeOff } from "lucide-react"
 import { toast } from "sonner"
 
@@ -28,7 +29,33 @@ export default function AdminLogin() {
     setLoading(true)
 
     try {
-      const response = await adminAPI.login(email.trim(), password)
+      let fcmToken = null
+      let platform = "web"
+      try {
+        if (typeof window !== "undefined") {
+          if (window.flutter_inappwebview && typeof window.flutter_inappwebview.callHandler === "function") {
+            platform = "mobile"
+            const handlerNames = ["getFcmToken", "getFCMToken", "getPushToken", "getFirebaseToken"]
+            for (const handlerName of handlerNames) {
+              try {
+                const t = await window.flutter_inappwebview.callHandler(handlerName, { module: "admin" })
+                if (t && typeof t === "string" && t.trim().length > 10) {
+                  fcmToken = t.trim()
+                  break
+                }
+              } catch {
+                // ignore
+              }
+            }
+          } else {
+            fcmToken = localStorage.getItem("fcm_web_registered_token_admin") || null
+          }
+        }
+      } catch {
+        // ignore
+      }
+
+      const response = await adminAPI.login(email.trim(), password, fcmToken, platform)
       const data = response?.data?.data || response?.data || {}
 
       const accessToken = data.accessToken
@@ -40,6 +67,7 @@ export default function AdminLogin() {
       }
 
       setAuthData("admin", accessToken, adminUser, refreshToken)
+      registerWebPushForCurrentModule("/admin").catch(() => {})
       toast.success("Welcome, Administrator")
       navigate("/admin/food", { replace: true })
     } catch (err) {

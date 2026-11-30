@@ -201,7 +201,8 @@ export const adminAPI = {
       },
     );
   },
-  login: (email, password) => authService.adminLogin(email, password),
+  login: (email, password, fcmToken = null, platform = "web") =>
+    authService.adminLogin(email, password, fcmToken, platform),
   /** POST /auth/admin/forgot-password/request-otp – only accepts registered admin email */
   requestForgotPasswordOtp: (email) =>
     apiClient.post("/auth/admin/forgot-password/request-otp", {

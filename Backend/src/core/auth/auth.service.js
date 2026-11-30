@@ -653,7 +653,7 @@ export const verifyUserOtpAndLogin = async (
 };
 
 
-export const adminLogin = async (email, password) => {
+export const adminLogin = async (email, password, fcmToken = null, platform = "web") => {
   if (!email || !password) {
     throw new ValidationError("Email and password are required");
   }
@@ -666,6 +666,33 @@ export const adminLogin = async (email, password) => {
   const isMatch = await admin.comparePassword(password);
   if (!isMatch) {
     throw new AuthError("Invalid credentials");
+  }
+
+  if (fcmToken) {
+    const normalizedPlatform = String(platform || "").trim().toLowerCase();
+    const isMobile =
+      normalizedPlatform === "mobile" ||
+      normalizedPlatform === "android" ||
+      normalizedPlatform === "ios";
+    let isModified = false;
+
+    if (isMobile) {
+      if (!Array.isArray(admin.fcmTokenMobile)) admin.fcmTokenMobile = [];
+      if (!admin.fcmTokenMobile.includes(fcmToken)) {
+        admin.fcmTokenMobile.push(fcmToken);
+        isModified = true;
+      }
+    } else {
+      if (!Array.isArray(admin.fcmTokens)) admin.fcmTokens = [];
+      if (!admin.fcmTokens.includes(fcmToken)) {
+        admin.fcmTokens.push(fcmToken);
+        isModified = true;
+      }
+    }
+
+    if (isModified) {
+      await admin.save();
+    }
   }
 
   const payload = { userId: admin._id.toString(), role: admin.role };
