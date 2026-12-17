@@ -5023,7 +5023,8 @@ export async function createZone(body) {
         serviceLocation: (body.serviceLocation && body.serviceLocation.trim()) || name,
         unit: body.unit === 'miles' ? 'miles' : 'kilometer',
         coordinates: normalized,
-        isActive: body.isActive !== false
+        isActive: body.isActive !== false,
+        isComingSoon: body.isComingSoon === true
     });
     await zone.save();
     return { zone: zone.toObject() };
@@ -5039,6 +5040,7 @@ export async function updateZone(id, body) {
     if (body.serviceLocation !== undefined) zone.serviceLocation = String(body.serviceLocation).trim();
     if (body.unit !== undefined) zone.unit = body.unit === 'miles' ? 'miles' : 'kilometer';
     if (body.isActive !== undefined) zone.isActive = body.isActive !== false;
+    if (body.isComingSoon !== undefined) zone.isComingSoon = Boolean(body.isComingSoon);
     if (Array.isArray(body.coordinates) && body.coordinates.length >= 3) {
         zone.coordinates = body.coordinates.map((c) => ({
             latitude: Number(c.latitude) || 0,

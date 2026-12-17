@@ -377,8 +377,8 @@ const RestaurantImageCarousel = React.memo(
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}>
-        
-        <div 
+
+        <div
           className="flex w-full h-full transition-transform duration-500 ease-in-out"
           style={{ transform: `translateX(-${safeIndex * 100}%)` }}
         >
@@ -390,9 +390,8 @@ const RestaurantImageCarousel = React.memo(
                   ref={idx === safeIndex ? imageElementRef : null}
                   src={actualSrc}
                   alt={`${restaurant.name} - Image ${idx + 1}`}
-                  className={`w-full h-full object-cover transform scale-100 group-hover:scale-110 transition-transform duration-700 ${
-                    loadedBySrc[actualSrc] ? 'opacity-100' : 'opacity-0'
-                  }`}
+                  className={`w-full h-full object-cover transform scale-100 group-hover:scale-110 transition-transform duration-700 ${loadedBySrc[actualSrc] ? 'opacity-100' : 'opacity-0'
+                    }`}
                   loading={priority && idx === 0 ? "eager" : "lazy"}
                   fetchPriority={priority && idx === 0 ? "high" : "auto"}
                   decoding="async"
@@ -474,6 +473,10 @@ const RestaurantImageCarousel = React.memo(
   },
 );
 
+const modulePublicCategoriesCache = new Map();
+const modulePublicCategoriesInFlight = new Map();
+let homeUiSnapshot = null;
+
 export default function Home() {
   const HERO_BANNER_AUTO_SLIDE_MS = 4000;
   const BACKEND_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, "");
@@ -481,8 +484,10 @@ export default function Home() {
   const { location, loading, requestLocation, deliveryAddressMode } = useLocation();
   const {
     zoneId,
+    zone,
     zoneStatus,
     isInService,
+    isComingSoon,
     isOutOfService,
     loading: zoneLoading,
     error: zoneError,
@@ -510,8 +515,8 @@ export default function Home() {
   const isSyncingScroll = useRef(false);
 
   const [currentBannerIndex, setCurrentBannerIndex] = useState(0);
-  const [heroBannerImages, setHeroBannerImages] = useState([]);
-  const [heroBannersData, setHeroBannersData] = useState([]); // Store full banner data with linked restaurants
+  const [heroBannerImages, setHeroBannerImages] = useState(() => homeUiSnapshot?.heroBannerImages || []);
+  const [heroBannersData, setHeroBannersData] = useState(() => homeUiSnapshot?.heroBannersData || []); // Store full banner data with linked restaurants
   const [loadingBanners, setLoadingBanners] = useState(() => {
     const stored = localStorage.getItem("restaurant_ads");
     if (stored) {
@@ -532,22 +537,22 @@ export default function Home() {
   const [adminCoupon, setAdminCoupon] = useState(null);
   const [feeSettings, setFeeSettings] = useState({ deliveryFee: 0, packagingFee: 0, platformFee: 0 });
   const [hasScrolledPastBanner, setHasScrolledPastBanner] = useState(false);
-  const [landingCategories, setLandingCategories] = useState([]);
-  const [landingExploreMore, setLandingExploreMore] = useState([]);
-  const [exploreMoreHeading, setExploreMoreHeading] = useState("Explore More");
-  const [festBannerVideoUrl, setFestBannerVideoUrl] = useState("");
-  const [recommendedRestaurantIds, setRecommendedRestaurantIds] = useState([]);
-  const [under199PriceLimit, setUnder199PriceLimit] = useState(199);
+  const [landingCategories, setLandingCategories] = useState(() => homeUiSnapshot?.landingCategories || []);
+  const [landingExploreMore, setLandingExploreMore] = useState(() => homeUiSnapshot?.landingExploreMore || []);
+  const [exploreMoreHeading, setExploreMoreHeading] = useState(() => homeUiSnapshot?.exploreMoreHeading || "Explore More");
+  const [festBannerVideoUrl, setFestBannerVideoUrl] = useState(() => homeUiSnapshot?.festBannerVideoUrl || "");
+  const [recommendedRestaurantIds, setRecommendedRestaurantIds] = useState(() => homeUiSnapshot?.recommendedRestaurantIds || []);
+  const [under199PriceLimit, setUnder199PriceLimit] = useState(() => homeUiSnapshot?.under199PriceLimit || 199);
   const [
     recommendedRestaurantsFromSettings,
     setRecommendedRestaurantsFromSettings,
-  ] = useState([]);
-  const [loadingLandingConfig, setLoadingLandingConfig] = useState(true);
-  const [restaurantsData, setRestaurantsData] = useState([]);
-  const [loadingRestaurants, setLoadingRestaurants] = useState(true);
-  const [realCategories, setRealCategories] = useState([]);
-  const [loadingRealCategories, setLoadingRealCategories] = useState(true);
-  const [menuCategories, setMenuCategories] = useState([]);
+  ] = useState(() => homeUiSnapshot?.recommendedRestaurantsFromSettings || []);
+  const [loadingLandingConfig, setLoadingLandingConfig] = useState(() => !homeUiSnapshot);
+  const [restaurantsData, setRestaurantsData] = useState(() => homeUiSnapshot?.restaurantsData || []);
+  const [loadingRestaurants, setLoadingRestaurants] = useState(() => !homeUiSnapshot);
+  const [realCategories, setRealCategories] = useState(() => homeUiSnapshot?.realCategories || []);
+  const [loadingRealCategories, setLoadingRealCategories] = useState(() => !homeUiSnapshot);
+  const [menuCategories, setMenuCategories] = useState(() => homeUiSnapshot?.menuCategories || []);
   const [loadingMenuCategories, setLoadingMenuCategories] = useState(false);
   const [, setRestaurantDietMeta] = useState({});
   const [showAllCategoriesModal, setShowAllCategoriesModal] = useState(false);
@@ -557,8 +562,38 @@ export default function Home() {
     RESTAURANTS_BATCH_SIZE,
   );
   const restaurantLoadMoreRef = useRef(null);
-  const publicCategoriesCacheRef = useRef(new Map());
-  const publicCategoriesInFlightRef = useRef(new Map());
+  const publicCategoriesCacheRef = useRef(modulePublicCategoriesCache);
+  const publicCategoriesInFlightRef = useRef(modulePublicCategoriesInFlight);
+
+  useEffect(() => {
+    homeUiSnapshot = {
+      heroBannerImages,
+      heroBannersData,
+      landingCategories,
+      landingExploreMore,
+      exploreMoreHeading,
+      festBannerVideoUrl,
+      recommendedRestaurantIds,
+      under199PriceLimit,
+      recommendedRestaurantsFromSettings,
+      restaurantsData,
+      realCategories,
+      menuCategories,
+    };
+  }, [
+    heroBannerImages,
+    heroBannersData,
+    landingCategories,
+    landingExploreMore,
+    exploreMoreHeading,
+    festBannerVideoUrl,
+    recommendedRestaurantIds,
+    under199PriceLimit,
+    recommendedRestaurantsFromSettings,
+    restaurantsData,
+    realCategories,
+    menuCategories,
+  ]);
   const isHandlingSwitchOff = useRef(false);
   const heroShellRef = useRef(null);
   const stickyHeaderRef = useRef(null);
@@ -804,7 +839,7 @@ export default function Home() {
         // Try to find a pinned coupon first, then global delivery coupon, else take any
         const pinnedOffer = offers.find(o => o.isPinned);
         const globalOffer = offers.find(o => o.restaurantScope === 'all' && o.couponType === 'delivery');
-        
+
         if (pinnedOffer) setAdminCoupon(pinnedOffer);
         else if (globalOffer) setAdminCoupon(globalOffer);
         else if (offers.length > 0) setAdminCoupon(offers[0]);
@@ -1267,7 +1302,9 @@ export default function Home() {
   const gsapAnimationsRef = useRef([]);
   // Show skeletons immediately while loading — delayed toggles caused visible layout swap (CLS).
   const showBannerSkeleton = loadingBanners;
-  const showCategorySkeleton = loadingRealCategories || loadingMenuCategories;
+  const showCategorySkeleton =
+    (loadingRealCategories && realCategories.length === 0) ||
+    (loadingMenuCategories && realCategories.length === 0 && menuCategories.length === 0);
   const showExploreSkeleton = loadingLandingConfig;
   const showRestaurantSkeleton = isLoadingFilterResults || loadingRestaurants;
   // Safely get profile context - handle case when ProfileProvider is not available
@@ -1444,13 +1481,26 @@ export default function Home() {
 
   const {
     isOutOfService: isEffectiveLocationOutOfService,
+    isComingSoon: isEffectiveLocationComingSoon,
     loading: effectiveLocationZoneLoading,
     zoneId: effectiveZoneId,
+    zone: effectiveZone,
   } = useZone(effectiveLocation);
 
   const hasConfirmedOutOfZone =
     (!effectiveLocationZoneLoading && isEffectiveLocationOutOfService) ||
     (!zoneLoading && isOutOfService);
+
+  const isZoneComingSoon = Boolean(
+    (!effectiveLocationZoneLoading && isEffectiveLocationComingSoon) ||
+    (!zoneLoading && isComingSoon)
+  );
+  const comingSoonZoneName =
+    effectiveZone?.zoneName ||
+    effectiveZone?.name ||
+    zone?.zoneName ||
+    zone?.name ||
+    "your area";
 
   const shouldShowOutOfZoneHome = hasConfirmedOutOfZone;
 
@@ -1506,7 +1556,9 @@ export default function Home() {
           return
         }
 
-        setLoadingRealCategories(true)
+        if (realCategories.length === 0) {
+          setLoadingRealCategories(true)
+        }
         const promise = (async () => {
           const res = await adminAPI.getPublicCategories(effectiveZoneId ? { zoneId: effectiveZoneId } : {})
           const list =
@@ -1551,7 +1603,9 @@ export default function Home() {
   // Fetch hero banners from public API (no auth required)
   useEffect(() => {
     let cancelled = false;
-    setLoadingBanners(true);
+    if (heroBannerImages.length === 0) {
+      setLoadingBanners(true);
+    }
     publicGetOnce("/food/hero-banners/public")
       .then((response) => {
         if (cancelled) return;
@@ -1561,9 +1615,9 @@ export default function Home() {
           : Array.isArray(data)
             ? data
             : [];
-        
+
         publicBannersRef.current = list;
-        
+
         // Append approved local advertisements
         const stored = localStorage.getItem("restaurant_ads");
         const localApproved = [];
@@ -1571,7 +1625,7 @@ export default function Home() {
           try {
             const parsed = JSON.parse(stored);
             const todayStr = new Date().toISOString().split("T")[0];
-            
+
             const getZoneIdStr = (z) => {
               if (!z) return "";
               if (typeof z === "object") return String(z._id || z.id || "");
@@ -1626,35 +1680,35 @@ export default function Home() {
 
             const approved = Array.isArray(parsed)
               ? parsed.filter(ad => {
-                  const isStatusAndValidityOk = ad.status === "approved" && ad.validity && ad.validity >= todayStr;
-                  if (!isStatusAndValidityOk) return false;
-                  
-                  const zoneRes = [
-                    ...(zoneRestaurantsRef.current || []),
-                    ...(restaurantsDataRef.current || [])
-                  ].find(r => matchesRestaurant(r, ad));
+                const isStatusAndValidityOk = ad.status === "approved" && ad.validity && ad.validity >= todayStr;
+                if (!isStatusAndValidityOk) return false;
 
-                  if (zoneRes && (zoneRes.isAcceptingOrders === false || zoneRes.isActive === false || zoneRes.status === "rejected")) {
-                    return false;
-                  }
+                const zoneRes = [
+                  ...(zoneRestaurantsRef.current || []),
+                  ...(restaurantsDataRef.current || [])
+                ].find(r => matchesRestaurant(r, ad));
 
-                  const adZoneId = getFallbackZoneId(ad) || zoneRes?.zoneId;
-                  const adZoneIdStr = getZoneIdStr(adZoneId);
-                  const userZoneIdStr = getZoneIdStr(effectiveZoneId);
-                  if (adZoneIdStr && userZoneIdStr) {
-                    if (adZoneIdStr !== userZoneIdStr) return false;
-                  } else if (userZoneIdStr) {
-                    return false;
-                  } else {
-                    const isMock = ad.restaurantId === "mock-monarch-id" || ad.restaurantId === "mock-puppets-id" || String(ad.restaurantId).includes("mock");
-                    if (!zoneRes && !isMock) return false;
-                  }
+                if (zoneRes && (zoneRes.isAcceptingOrders === false || zoneRes.isActive === false || zoneRes.status === "rejected")) {
+                  return false;
+                }
 
-                  const img = getAdImage(ad);
-                  if (!img) return false;
+                const adZoneId = getFallbackZoneId(ad) || zoneRes?.zoneId;
+                const adZoneIdStr = getZoneIdStr(adZoneId);
+                const userZoneIdStr = getZoneIdStr(effectiveZoneId);
+                if (adZoneIdStr && userZoneIdStr) {
+                  if (adZoneIdStr !== userZoneIdStr) return false;
+                } else if (userZoneIdStr) {
+                  return false;
+                } else {
+                  const isMock = ad.restaurantId === "mock-monarch-id" || ad.restaurantId === "mock-puppets-id" || String(ad.restaurantId).includes("mock");
+                  if (!zoneRes && !isMock) return false;
+                }
 
-                  return true;
-                })
+                const img = getAdImage(ad);
+                if (!img) return false;
+
+                return true;
+              })
               : [];
             approved.forEach(ad => {
               if (!list.some(b => b.id === ad.adsId)) {
@@ -1671,7 +1725,7 @@ export default function Home() {
             console.error(e);
           }
         }
-        
+
         const validPublicBanners = list.filter(b => {
           if (!b || typeof b.imageUrl !== "string" || !b.imageUrl) return false;
           // Hide if any linked restaurant is offline/inactive
@@ -1694,14 +1748,14 @@ export default function Home() {
       .catch((err) => {
         if (cancelled) return;
         debugError("Failed to fetch hero banners, attempting local fallback", err);
-        
+
         publicBannersRef.current = [];
         const stored = localStorage.getItem("restaurant_ads");
         if (stored) {
           try {
             const parsed = JSON.parse(stored);
             const todayStr = new Date().toISOString().split("T")[0];
-            
+
             const getZoneIdStr = (z) => {
               if (!z) return "";
               if (typeof z === "object") return String(z._id || z.id || "");
@@ -1756,37 +1810,37 @@ export default function Home() {
 
             const approved = Array.isArray(parsed)
               ? parsed.filter(ad => {
-                  const isStatusAndValidityOk = ad.status === "approved" && ad.validity && ad.validity >= todayStr;
-                  if (!isStatusAndValidityOk) return false;
-                  
-                  const zoneRes = [
-                    ...(zoneRestaurantsRef.current || []),
-                    ...(restaurantsDataRef.current || [])
-                  ].find(r => matchesRestaurant(r, ad));
+                const isStatusAndValidityOk = ad.status === "approved" && ad.validity && ad.validity >= todayStr;
+                if (!isStatusAndValidityOk) return false;
 
-                  if (zoneRes && (zoneRes.isAcceptingOrders === false || zoneRes.isActive === false || zoneRes.status === "rejected")) {
-                    return false;
-                  }
+                const zoneRes = [
+                  ...(zoneRestaurantsRef.current || []),
+                  ...(restaurantsDataRef.current || [])
+                ].find(r => matchesRestaurant(r, ad));
 
-                  const adZoneId = getFallbackZoneId(ad) || zoneRes?.zoneId;
-                  const adZoneIdStr = getZoneIdStr(adZoneId);
-                  const userZoneIdStr = getZoneIdStr(effectiveZoneId);
-                  if (adZoneIdStr && userZoneIdStr) {
-                    if (adZoneIdStr !== userZoneIdStr) return false;
-                  } else if (userZoneIdStr) {
-                    return false;
-                  } else {
-                    const isMock = ad.restaurantId === "mock-monarch-id" || ad.restaurantId === "mock-puppets-id" || String(ad.restaurantId).includes("mock");
-                    if (!zoneRes && !isMock) return false;
-                  }
+                if (zoneRes && (zoneRes.isAcceptingOrders === false || zoneRes.isActive === false || zoneRes.status === "rejected")) {
+                  return false;
+                }
 
-                  const img = getAdImage(ad);
-                  if (!img) return false;
+                const adZoneId = getFallbackZoneId(ad) || zoneRes?.zoneId;
+                const adZoneIdStr = getZoneIdStr(adZoneId);
+                const userZoneIdStr = getZoneIdStr(effectiveZoneId);
+                if (adZoneIdStr && userZoneIdStr) {
+                  if (adZoneIdStr !== userZoneIdStr) return false;
+                } else if (userZoneIdStr) {
+                  return false;
+                } else {
+                  const isMock = ad.restaurantId === "mock-monarch-id" || ad.restaurantId === "mock-puppets-id" || String(ad.restaurantId).includes("mock");
+                  if (!zoneRes && !isMock) return false;
+                }
 
-                  return true;
-                })
+                const img = getAdImage(ad);
+                if (!img) return false;
+
+                return true;
+              })
               : [];
-            
+
             const localList = [];
             approved.forEach(ad => {
               const img = getAdImage(ad);
@@ -1812,7 +1866,7 @@ export default function Home() {
             console.error(e);
           }
         }
-        
+
         setHeroBannerImages([]);
         setHeroBannersData([]);
       })
@@ -1833,7 +1887,7 @@ export default function Home() {
         try {
           const parsed = JSON.parse(stored);
           const todayStr = new Date().toISOString().split("T")[0];
-          
+
           const getZoneIdStr = (z) => {
             if (!z) return "";
             if (typeof z === "object") return String(z._id || z.id || "");
@@ -1888,37 +1942,37 @@ export default function Home() {
 
           const approved = Array.isArray(parsed)
             ? parsed.filter(ad => {
-                const ok = ad.status === "approved" && ad.validity && ad.validity >= todayStr;
-                if (!ok) return false;
-                
-                const zoneRes = [
-                  ...(zoneRestaurantsRef.current || []),
-                  ...(restaurantsDataRef.current || [])
-                ].find(r => matchesRestaurant(r, ad));
+              const ok = ad.status === "approved" && ad.validity && ad.validity >= todayStr;
+              if (!ok) return false;
 
-                if (zoneRes && (zoneRes.isAcceptingOrders === false || zoneRes.isActive === false || zoneRes.status === "rejected")) {
-                  return false;
-                }
+              const zoneRes = [
+                ...(zoneRestaurantsRef.current || []),
+                ...(restaurantsDataRef.current || [])
+              ].find(r => matchesRestaurant(r, ad));
 
-                const adZoneId = getFallbackZoneId(ad) || zoneRes?.zoneId;
-                const adZoneIdStr = getZoneIdStr(adZoneId);
-                const userZoneIdStr = getZoneIdStr(effectiveZoneId);
-                if (adZoneIdStr && userZoneIdStr) {
-                  if (adZoneIdStr !== userZoneIdStr) return false;
-                } else if (userZoneIdStr) {
-                  return false;
-                } else {
-                  const isMock = ad.restaurantId === "mock-monarch-id" || ad.restaurantId === "mock-puppets-id" || String(ad.restaurantId).includes("mock");
-                  if (!zoneRes && !isMock) return false;
-                }
+              if (zoneRes && (zoneRes.isAcceptingOrders === false || zoneRes.isActive === false || zoneRes.status === "rejected")) {
+                return false;
+              }
 
-                const img = getAdImage(ad);
-                if (!img) return false;
+              const adZoneId = getFallbackZoneId(ad) || zoneRes?.zoneId;
+              const adZoneIdStr = getZoneIdStr(adZoneId);
+              const userZoneIdStr = getZoneIdStr(effectiveZoneId);
+              if (adZoneIdStr && userZoneIdStr) {
+                if (adZoneIdStr !== userZoneIdStr) return false;
+              } else if (userZoneIdStr) {
+                return false;
+              } else {
+                const isMock = ad.restaurantId === "mock-monarch-id" || ad.restaurantId === "mock-puppets-id" || String(ad.restaurantId).includes("mock");
+                if (!zoneRes && !isMock) return false;
+              }
 
-                return true;
-              })
+              const img = getAdImage(ad);
+              if (!img) return false;
+
+              return true;
+            })
             : [];
-          
+
           approved.forEach(ad => {
             localApproved.push({
               id: ad.adsId,
@@ -1971,7 +2025,7 @@ export default function Home() {
           ...b,
           imageUrl: normalizeImageUrl(b.imageUrl)
         }));
-        
+
         const merged = [...validPublicBanners];
         localApproved.forEach(ad => {
           if (!merged.some(b => b.id === ad.id)) {
@@ -1993,7 +2047,7 @@ export default function Home() {
     const interval = setInterval(checkAds, 1000);
     window.addEventListener("focus", checkAds);
     window.addEventListener("visibilitychange", checkAds);
-    
+
     // Run initial check
     checkAds();
 
@@ -2621,7 +2675,9 @@ export default function Home() {
         return;
       }
 
-      setLoadingMenuCategories(true);
+      if (menuCategories.length === 0 && realCategories.length === 0) {
+        setLoadingMenuCategories(true);
+      }
       try {
         const categoryMap = new Map();
         const menuCache = menuUnionCacheRef.current;
@@ -3047,8 +3103,17 @@ export default function Home() {
       <section className="space-y-1 sm:space-y-1.5 lg:space-y-2 min-h-[108px] sm:min-h-[120px]">
         <div
           ref={categoryScrollRef}
-          className="flex gap-3 sm:gap-4 lg:gap-5 overflow-x-auto overflow-y-visible scrollbar-hide scroll-smooth px-2 sm:px-3 py-2 sm:py-3"
-          style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+          className="flex gap-3 sm:gap-4 lg:gap-5 overflow-x-auto overflow-y-visible scrollbar-hide touch-pan-x px-2 sm:px-3 py-2 sm:py-3"
+          style={{
+            scrollbarWidth: "none",
+            msOverflowStyle: "none",
+            WebkitOverflowScrolling: "touch",
+            overscrollBehaviorX: "contain",
+            touchAction: "pan-x",
+            transform: "translateZ(0)",
+            willChange: "scroll-position",
+            contain: "layout style",
+          }}
         >
           {/* Meals Under 200 Card */}
           <div
@@ -3072,15 +3137,17 @@ export default function Home() {
               <Link
                 key={category.id || index}
                 to={`/food/user/category/${category.slug || category.name.toLowerCase().replace(/\s+/g, "-")}`}
-                className="flex-shrink-0 flex flex-col items-center gap-2 group transition-all duration-300 hover:-translate-y-1"
-                style={{ animation: `fade-in-up 0.5s ease-out forwards ${index * 0.05}s`, opacity: 0 }}
+                draggable={false}
+                className="flex-shrink-0 flex flex-col items-center gap-2 group select-none"
               >
-                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden shadow-sm border border-gray-100 dark:border-gray-800 group-hover:border-[#2A9C64] transition-colors">
-                  <OptimizedImage
+                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden shadow-sm border border-gray-100 dark:border-gray-800 group-hover:border-[#2A9C64]">
+                  <img
                     src={category.image}
                     alt={category.name}
-                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                    sizes="80px"
+                    loading="eager"
+                    decoding="async"
+                    draggable={false}
+                    className="w-full h-full object-cover"
                   />
                 </div>
                 <span className="text-xs sm:text-sm md:text-base font-semibold text-gray-800 dark:text-gray-200 text-center truncate max-w-[72px]">
@@ -3270,7 +3337,9 @@ export default function Home() {
           setSelectedRestaurantSlug={setSelectedRestaurantSlug}
           setShowManageCollections={setShowManageCollections}
           setShowToast={setShowToast}
-          isOutOfService={isOutOfService}
+          isOutOfService={shouldShowOutOfZoneHome}
+          isComingSoon={isZoneComingSoon}
+          comingSoonZoneName={comingSoonZoneName}
           BACKEND_ORIGIN={BACKEND_ORIGIN}
           HeroBannerSection={HeroBannerSection}
           setShowAllCategoriesModal={setShowAllCategoriesModal}
@@ -3278,12 +3347,11 @@ export default function Home() {
 
         <div className="md:hidden relative bg-white dark:bg-[#0a0a0a]">
           {/* Brand Top Section (Dark) */}
-          <div 
-            className={`relative overflow-hidden ${
-              heroBannerImages.length > 0
-                ? "bg-gradient-to-b from-[#3a142c] to-[#1a0a14]"
-                : "bg-gradient-to-b from-[#2A9C64] to-[#1E7A4A]"
-            } rounded-b-[2rem] shadow-lg mb-2`}
+          <div
+            className={`relative overflow-hidden ${heroBannerImages.length > 0
+              ? "bg-gradient-to-b from-[#3a142c] to-[#1a0a14]"
+              : "bg-gradient-to-b from-[#2A9C64] to-[#1E7A4A]"
+              } rounded-b-[2rem] shadow-lg mb-2`}
             style={{ transform: "translate3d(0, 0, 0)" }}
             onTouchStart={handleTouchStart}
             onTouchMove={handleTouchMove}
@@ -3295,7 +3363,7 @@ export default function Home() {
           >
             {/* Background elements (Banners / Video / Default) */}
             {heroBannerImages.length > 0 ? (
-              <div 
+              <div
                 className="absolute inset-0 z-0 cursor-pointer"
                 onClick={() => {
                   const bannerData = heroBannersData[currentBannerIndex];
@@ -3408,9 +3476,9 @@ export default function Home() {
                           Code: {adminCoupon ? adminCoupon.couponCode : 'FIRST3'}
                         </div>
                       </div>
-                      
+
                       <div className="text-[#9bdcd3] font-light text-xl mx-2">+</div>
-                      
+
                       <div className="flex flex-col gap-0.5 text-[11px] sm:text-xs">
                         <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 font-medium">
                           <span className="font-bold text-slate-900 dark:text-white">Min Order:</span> ₹{adminCoupon?.minOrderValue || 0}
@@ -3431,7 +3499,7 @@ export default function Home() {
                     >
                       {/* Animated Glow Background */}
                       <div className="absolute -inset-10 bg-gradient-to-r from-transparent via-white/20 to-transparent skew-x-[-25deg] group-hover:animate-[shine_1.5s_ease-in-out_infinite] opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-                      
+
                       {/* Text Content */}
                       <div className="relative z-10 flex flex-col gap-0.5">
                         <span className="text-teal-50 dark:text-teal-200 text-xs font-bold uppercase tracking-widest mb-1 opacity-90">Limited Time</span>
@@ -3858,16 +3926,18 @@ export default function Home() {
           className={`md:hidden content-auto space-y-0 pt-3 sm:pt-4 lg:pt-6 ${shouldShowOutOfZoneHome ? "pb-0" : "pb-8 md:pb-10"}`}
           initial={false}
           animate={{ opacity: 1 }}>
-          <div className="px-4 mb-3 lg:mb-4">
-            <div className="flex flex-col gap-0.5 lg:gap-1">
-              <h2 className="text-xs sm:text-sm lg:text-base font-semibold text-gray-400 tracking-widest uppercase">
-                {filteredRestaurants.length} Restaurants Delivering to You
-              </h2>
-              <span className="text-base sm:text-lg lg:text-2xl text-gray-500 font-normal">
-                Featured
-              </span>
+          {!shouldShowOutOfZoneHome && (
+            <div className="px-4 mb-3 lg:mb-4">
+              <div className="flex flex-col gap-0.5 lg:gap-1">
+                <h2 className="text-xs sm:text-sm lg:text-base font-semibold text-gray-400 tracking-widest uppercase">
+                  {filteredRestaurants.length} Restaurants Delivering to You
+                </h2>
+                <span className="text-base sm:text-lg lg:text-2xl text-gray-500 font-normal">
+                  Featured
+                </span>
+              </div>
             </div>
-          </div>
+          )}
           <div
             className={`relative ${showRestaurantSkeleton ? "min-h-[360px] sm:min-h-[420px]" : ""}`}>
             {/* Loading Overlay */}
@@ -3912,9 +3982,15 @@ export default function Home() {
                   </div>
 
                   <div className="space-y-3 mb-8">
-                    <h2 className="text-3xl font-black text-[#3a142c] tracking-tight">Coming Soon!</h2>
+                    <h2 className="text-3xl font-black text-[#3a142c] tracking-tight">
+                      {isZoneComingSoon
+                        ? `Coming Soon (${comingSoonZoneName})`
+                        : "Coming Soon!"}
+                    </h2>
                     <p className="text-gray-500 max-w-xs mx-auto leading-relaxed text-sm sm:text-base">
-                      Currently we are not operating on this area. We are coming soon to your location!
+                      {isZoneComingSoon
+                        ? `Restaurants are currently joining in ${comingSoonZoneName}. Ordering will be available soon!`
+                        : "Currently we are not operating on this area. We are coming soon to your location!"}
                     </p>
                   </div>
 

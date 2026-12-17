@@ -250,6 +250,8 @@ export default function DesktopHomeView({
   setShowManageCollections,
   setShowToast,
   isOutOfService = false,
+  isComingSoon = false,
+  comingSoonZoneName = "",
   BACKEND_ORIGIN = "",
   HeroBannerSection = null,
   setShowAllCategoriesModal = null
@@ -428,7 +430,36 @@ export default function DesktopHomeView({
         {/* Hero Banner Section (Carousel for Ads) */}
         {HeroBannerSection}
 
-        {/* 4. Featured Restaurants - Spacious Grid */}
+        {isComingSoon && (
+          <div className="mb-8 rounded-3xl border border-amber-200 bg-amber-50/90 px-8 py-6 shadow-sm flex items-center justify-between gap-6">
+            <div>
+              <span className="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold uppercase tracking-wider mb-2">
+                Coming Soon
+              </span>
+              <h3 className="text-2xl font-extrabold text-gray-900">
+                Coming Soon ({comingSoonZoneName})
+              </h3>
+              <p className="text-sm text-gray-600 mt-1">
+                Restaurants are currently joining in {comingSoonZoneName}. Ordering is paused until launch.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {isComingSoon ? (
+          <section className="mb-12 rounded-3xl border border-amber-200 bg-amber-50/90 px-10 py-14 text-center shadow-sm">
+            <span className="inline-block px-4 py-1.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold uppercase tracking-wider mb-3">
+              Coming Soon
+            </span>
+            <h2 className="text-3xl font-extrabold text-gray-900">
+              Coming Soon ({comingSoonZoneName})
+            </h2>
+            <p className="text-base text-gray-600 mt-2 max-w-xl mx-auto">
+              Restaurants are currently joining in {comingSoonZoneName}. Ordering is paused until launch.
+            </p>
+          </section>
+        ) : (
+        /* 4. Featured Restaurants - Spacious Grid */
         <section>
           <div className="flex items-center justify-between mb-8">
             <div>
@@ -625,6 +656,7 @@ export default function DesktopHomeView({
             )}
           </div>
         </section>
+        )}
       </div>
     </div>
   );

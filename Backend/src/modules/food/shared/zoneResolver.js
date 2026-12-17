@@ -104,7 +104,7 @@ export const resolveActiveZoneByCoordinates = async (latInput, lngInput) => {
     if (lat === null || lng === null) return null;
 
     const zones = await FoodZone.find({ isActive: true })
-        .select('_id name zoneName serviceLocation coverageType coordinates center radius unit isActive')
+        .select('_id name zoneName serviceLocation coverageType coordinates center radius unit isActive isComingSoon')
         .lean();
 
     for (const zone of zones) {
@@ -126,7 +126,7 @@ export const resolveZoneFromQuery = async (query = {}) => {
     const explicitZoneId = String(query?.zoneId || '').trim();
     if (explicitZoneId && mongoose.Types.ObjectId.isValid(explicitZoneId)) {
         const zone = await FoodZone.findOne({ _id: explicitZoneId, isActive: true })
-            .select('_id name zoneName serviceLocation isActive')
+            .select('_id name zoneName serviceLocation isActive isComingSoon')
             .lean();
         if (zone) return zone;
     }

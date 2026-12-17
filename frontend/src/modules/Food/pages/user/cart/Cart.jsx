@@ -491,7 +491,7 @@ export default function Cart() {
       longitude: selectedAddressCoordinates[0]
     }
     : currentLocation
-  const { zoneId } = useZone(zoneLocation) // Prefer selected/saved address zone
+  const { zoneId, zone, isComingSoon } = useZone(zoneLocation) // Prefer selected/saved address zone
   const defaultPayment = getDefaultPaymentMethod()
   const restaurantZoneId = restaurantData?.zoneId ? String(restaurantData.zoneId) : null
 
@@ -1671,6 +1671,12 @@ export default function Cart() {
 
 
   const handlePlaceOrder = async () => {
+    if (isComingSoon) {
+      const zoneLabel = zone?.zoneName || zone?.name || "this area"
+      toast.error(`Coming soon (${zoneLabel}) — orders are not open in this zone yet.`)
+      return
+    }
+
     if (!hasSavedAddress) {
       toast.error("Please choose a delivery location to continue")
       openLocationSelector()

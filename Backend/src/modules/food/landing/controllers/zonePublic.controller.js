@@ -36,6 +36,13 @@ export const detectZonePublicController = async (req, res, next) => {
             const coords = Array.isArray(zone.coordinates) ? zone.coordinates : [];
             if (coords.length < 3) continue;
             if (isPointInPolygon(lat, lng, coords)) {
+                if (zone.isComingSoon) {
+                    return res.status(200).json({
+                        success: true,
+                        message: 'Coming soon',
+                        data: { status: 'COMING_SOON', zoneId: zone._id, zone }
+                    });
+                }
                 return res.status(200).json({
                     success: true,
                     message: 'Zone detected',
@@ -58,7 +65,7 @@ export const detectZonePublicController = async (req, res, next) => {
 export const listZonesPublicController = async (_req, res, next) => {
     try {
         const zones = await FoodZone.find({ isActive: true })
-            .select('name zoneName serviceLocation country unit isActive coordinates createdAt')
+            .select('name zoneName serviceLocation country unit isActive isComingSoon coordinates createdAt')
             .sort({ createdAt: 1 })
             .lean();
 
@@ -76,7 +83,7 @@ export const listZonesPublicController = async (_req, res, next) => {
 export const listZonesNearbyPublicController = async (req, res, next) => {
     try {
         const zones = await FoodZone.find({ isActive: true })
-            .select('name zoneName serviceLocation country unit isActive coordinates createdAt')
+            .select('name zoneName serviceLocation country unit isActive isComingSoon coordinates createdAt')
             .sort({ createdAt: 1 })
             .lean();
 

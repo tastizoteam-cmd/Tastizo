@@ -160,7 +160,7 @@ function RestaurantDetailsContent() {
   const { addToCart, updateQuantity, removeFromCart, getCartItem, cart, replaceCart } = useCart()
   const { vegMode, addDishFavorite, removeDishFavorite, isDishFavorite, getDishFavorites, getFavorites, addFavorite, removeFavorite, isFavorite } = useProfile()
   const { location: userLocation } = useLocation() // Get user's current location
-  const { zoneId, zone, loading: loadingZone, isOutOfService } = useZone(userLocation) // Get user's zone for zone-based filtering
+  const { zoneId, zone, loading: loadingZone, isOutOfService, isComingSoon } = useZone(userLocation) // Get user's zone for zone-based filtering
   const [currentImageIndex, setCurrentImageIndex] = useState(0)
   const [highlightIndex, setHighlightIndex] = useState(0)
   const [quantities, setQuantities] = useState({})
@@ -1328,6 +1328,11 @@ function RestaurantDetailsContent() {
     }
 
     // CRITICAL: Check if user is in service zone or restaurant is available
+    if (isComingSoon) {
+      const zoneLabel = zone?.zoneName || zone?.name || "this area";
+      toast.error(`Coming soon (${zoneLabel}) — restaurants are currently joining and orders are not open yet.`);
+      return;
+    }
     if (isOutOfService) {
       toast.error('You are outside the service zone. Please select a location within the service area.');
       return;

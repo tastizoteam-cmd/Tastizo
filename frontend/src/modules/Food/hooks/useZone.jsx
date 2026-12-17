@@ -7,11 +7,18 @@ const debugError = (...args) => {}
 // ---- Cross-hook caching & in-flight de-dupe (module-level) ----
 // Multiple screens/components call useZone(location). Without shared caching,
 // we spam /food/zones/detect with the same coords.
-const ZONE_CACHE_TTL_MS = 30 * 1000
+const ZONE_CACHE_TTL_MS = 5 * 1000
 const zoneCache = new Map() // key -> { ts, payload }
 const zoneInFlight = new Map() // key -> Promise<payload>
 
+if (typeof window !== 'undefined') {
+  window.addEventListener('focus', () => {
+    zoneCache.clear()
+  })
+}
+
 const roundCoord = (v, digits = 5) => {
+  if (v === null || v === undefined || v === '') return null
   const n = Number(v)
   if (!Number.isFinite(n)) return null
   const p = 10 ** digits
@@ -26,30 +33,76 @@ const zoneKeyFromCoords = (lat, lng) => {
 }
 
 const applyZonePayload = (data, { setZoneId, setZone, setZoneStatus }) => {
-  if (data?.status === 'IN_SERVICE' && data.zoneId) {
+  if (data?.status === 'COMING_SOON' && data.zoneId) {
+    setZoneId(data.zoneId)
+    setZone(data.zone || null)
+    setZoneStatus('COMING_SOON')
+    localStorage.setItem('userZoneId', data.zoneId)
+    localStorage.setItem('userZoneStatus', 'COMING_SOON')
+    if (data.zone) {
+      localStorage.setItem('userZone', JSON.stringify(data.zone))
+    }
+  } else if (data?.status === 'IN_SERVICE' && data.zoneId) {
     setZoneId(data.zoneId)
     setZone(data.zone || null)
     setZoneStatus('IN_SERVICE')
     localStorage.setItem('userZoneId', data.zoneId)
+    localStorage.setItem('userZoneStatus', 'IN_SERVICE')
     localStorage.setItem('userZone', JSON.stringify(data.zone))
   } else {
     setZoneId(null)
     setZone(null)
     setZoneStatus('OUT_OF_SERVICE')
     localStorage.removeItem('userZoneId')
+    localStorage.removeItem('userZoneStatus')
     localStorage.removeItem('userZone')
   }
 }
 
+
+function getInitialZoneSnapshot(location) {
+  const key = zoneKeyFromCoords(location?.latitude, location?.longitude)
+  if (key) {
+    const cached = zoneCache.get(key)
+    if (cached?.payload) {
+      const payload = cached.payload
+      if (payload.status === 'COMING_SOON' && payload.zoneId) {
+        return { zoneId: payload.zoneId, zone: payload.zone || null, zoneStatus: 'COMING_SOON' }
+      }
+      if (payload.status === 'IN_SERVICE' && payload.zoneId) {
+        return { zoneId: payload.zoneId, zone: payload.zone || null, zoneStatus: 'IN_SERVICE' }
+      }
+      return { zoneId: null, zone: null, zoneStatus: 'OUT_OF_SERVICE' }
+    }
+  }
+  try {
+    const cachedZoneId = localStorage.getItem('userZoneId')
+    if (cachedZoneId) {
+      const cachedZoneRaw = localStorage.getItem('userZone')
+      const parsedZone = cachedZoneRaw ? JSON.parse(cachedZoneRaw) : null
+      const cachedStatus = parsedZone?.isComingSoon
+        ? 'COMING_SOON'
+        : (localStorage.getItem('userZoneStatus') || 'IN_SERVICE')
+      return { zoneId: cachedZoneId, zone: parsedZone, zoneStatus: cachedStatus }
+    }
+  } catch {
+    // ignore
+  }
+  return { zoneId: null, zone: null, zoneStatus: 'loading' }
+}
 
 /**
  * Hook to detect and manage user's zone based on location
  * Automatically detects zone when location is available
  */
 export function useZone(location) {
-  const [zoneId, setZoneId] = useState(null)
-  const [zoneStatus, setZoneStatus] = useState('loading') // 'loading' | 'IN_SERVICE' | 'OUT_OF_SERVICE'
-  const [zone, setZone] = useState(null)
+  const initialSnapshotRef = useRef(null)
+  if (!initialSnapshotRef.current) {
+    initialSnapshotRef.current = getInitialZoneSnapshot(location)
+  }
+  const [zoneId, setZoneId] = useState(() => initialSnapshotRef.current.zoneId)
+  const [zoneStatus, setZoneStatus] = useState(() => initialSnapshotRef.current.zoneStatus) // 'loading' | 'IN_SERVICE' | 'OUT_OF_SERVICE' | 'COMING_SOON'
+  const [zone, setZone] = useState(() => initialSnapshotRef.current.zone)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const prevCoordsRef = useRef({ latitude: null, longitude: null })
@@ -107,10 +160,14 @@ export function useZone(location) {
       // Try to use cached zone if available
       const cachedZoneId = localStorage.getItem("userZoneId");
       if (cachedZoneId) {
-        const cachedZone = localStorage.getItem("userZone");
+        const cachedZoneRaw = localStorage.getItem("userZone");
+        const parsedZone = cachedZoneRaw ? JSON.parse(cachedZoneRaw) : null;
+        const cachedStatus = parsedZone?.isComingSoon
+          ? "COMING_SOON"
+          : (localStorage.getItem("userZoneStatus") || "IN_SERVICE");
         setZoneId(cachedZoneId);
-        setZone(cachedZone ? JSON.parse(cachedZone) : null);
-        setZoneStatus("IN_SERVICE");
+        setZone(parsedZone);
+        setZoneStatus(cachedStatus);
       } else {
         // Network/CORS/backend failures should not be treated as confirmed out-of-zone.
         setZoneStatus("loading");
@@ -150,10 +207,14 @@ export function useZone(location) {
       // Try to use cached zone if location not available
       const cachedZoneId = localStorage.getItem("userZoneId");
       if (cachedZoneId) {
-        const cachedZone = localStorage.getItem("userZone");
+        const cachedZoneRaw = localStorage.getItem("userZone");
+        const parsedZone = cachedZoneRaw ? JSON.parse(cachedZoneRaw) : null;
+        const cachedStatus = parsedZone?.isComingSoon
+          ? "COMING_SOON"
+          : (localStorage.getItem("userZoneStatus") || "IN_SERVICE");
         setZoneId(cachedZoneId);
-        setZone(cachedZone ? JSON.parse(cachedZone) : null);
-        setZoneStatus("IN_SERVICE");
+        setZone(parsedZone);
+        setZoneStatus(cachedStatus);
       } else {
         setZoneStatus("OUT_OF_SERVICE");
         setZoneId(null);
@@ -165,6 +226,24 @@ export function useZone(location) {
         clearTimeout(debounceTimerRef.current)
         debounceTimerRef.current = null
       }
+    }
+  }, [location?.latitude, location?.longitude, detectZone])
+
+  // Re-detect zone when tab regains focus or storage changes
+  useEffect(() => {
+    const handleRevalidate = () => {
+      zoneCache.clear()
+      const lat = roundCoord(location?.latitude, 6)
+      const lng = roundCoord(location?.longitude, 6)
+      if (lat !== null && lng !== null) {
+        detectZone(lat, lng)
+      }
+    }
+    window.addEventListener('focus', handleRevalidate)
+    window.addEventListener('storage', handleRevalidate)
+    return () => {
+      window.removeEventListener('focus', handleRevalidate)
+      window.removeEventListener('storage', handleRevalidate)
     }
   }, [location?.latitude, location?.longitude, detectZone])
 
@@ -184,7 +263,8 @@ export function useZone(location) {
     loading,
     error,
     isInService: zoneStatus === "IN_SERVICE",
-    isOutOfService: zoneStatus === "OUT_OF_SERVICE",
+    isComingSoon: zoneStatus === "COMING_SOON",
+    isOutOfService: zoneStatus === "OUT_OF_SERVICE" || zoneStatus === "COMING_SOON",
     refreshZone,
   };
 }

@@ -19,6 +19,74 @@ const apiClient = axios.create({
   headers: { "Content-Type": "application/json" },
 });
 
+// ---- In-memory Stale-While-Revalidate (SWR) GET cache for smooth page navigation ----
+const SWR_FRESH_MS = 45 * 1000;
+const SWR_STALE_MS = 5 * 60 * 1000;
+const SWR_MAX_ENTRIES = 150;
+const swrCache = new Map(); // key -> { ts, response }
+const swrInFlight = new Map(); // key -> Promise<response>
+
+const CACHEABLE_GET_PATTERNS = [
+  "/food/hero-banners",
+  "/food/categories",
+  "/food/restaurant/restaurants",
+  "/food/dining",
+  "/food/admin/explore-icons/public",
+  "/food/admin/business-settings/public",
+  "/food/admin/fee-settings/public",
+  "/food/admin/landing-settings/public",
+  "/food/offers",
+  "/food/bogo-offers/public",
+  "/food/restaurant/bogo-offers/public",
+  "/food/restaurant/b1g1-foods/public",
+  "/food/search",
+  "/food/under",
+  "/food/zones/public",
+  "/food/zones/nearby",
+];
+
+const NEVER_CACHE_PATTERNS = [
+  "/auth/",
+  "/orders",
+  "/cart",
+  "/payments",
+  "/notifications",
+  "/fcm-tokens",
+  "/wallet",
+  "/support",
+  "/zones/detect",
+];
+
+function stableSerializeParams(params) {
+  if (!params || typeof params !== "object") return "";
+  const entries = Object.entries(params)
+    .filter(([, v]) => v !== undefined && v !== null && v !== "")
+    .sort(([a], [b]) => a.localeCompare(b));
+  return entries.map(([k, v]) => `${k}=${typeof v === "object" ? JSON.stringify(v) : String(v)}`).join("&");
+}
+
+function isCacheableGetRequest(url = "", config = {}) {
+  if (config?.noCache === true || config?.cache === false) return false;
+  if (config?.params?._ts !== undefined) return false;
+  const normalized = String(url || "").toLowerCase();
+  if (!normalized) return false;
+  if (NEVER_CACHE_PATTERNS.some((p) => normalized.includes(p))) return false;
+  return CACHEABLE_GET_PATTERNS.some((p) => normalized.includes(p));
+}
+
+function buildSwrKey(url, config = {}) {
+  const query = stableSerializeParams(config?.params);
+  return query ? `${url}?${query}` : String(url);
+}
+
+function setSwrEntry(key, response) {
+  if (swrCache.size >= SWR_MAX_ENTRIES) {
+    const oldestKey = swrCache.keys().next().value;
+    if (oldestKey !== undefined) swrCache.delete(oldestKey);
+  }
+  swrCache.set(key, { ts: Date.now(), response });
+}
+
 function getModuleFromUrl(url = "") {
   const u = typeof url === "string" ? url : (url?.url || "");
   if (!u) return "user";
@@ -214,5 +282,63 @@ apiClient.interceptors.response.use(
     return Promise.reject(err);
   }
 );
+
+const rawGet = apiClient.get.bind(apiClient);
+apiClient.get = function cachedGet(url, config = {}) {
+  if (!isCacheableGetRequest(url, config)) {
+    return rawGet(url, config);
+  }
+
+  const key = buildSwrKey(url, config);
+  const cached = swrCache.get(key);
+  const now = Date.now();
+
+  if (cached) {
+    const age = now - cached.ts;
+    if (age < SWR_FRESH_MS) {
+      return Promise.resolve(cached.response);
+    }
+    if (age < SWR_STALE_MS) {
+      if (!swrInFlight.has(key)) {
+        const bgPromise = rawGet(url, config)
+          .then((res) => {
+            if (res?.status >= 200 && res?.status < 300) {
+              setSwrEntry(key, res);
+            }
+            return res;
+          })
+          .catch(() => {})
+          .finally(() => {
+            swrInFlight.delete(key);
+          });
+        swrInFlight.set(key, bgPromise);
+      }
+      return Promise.resolve(cached.response);
+    }
+    swrCache.delete(key);
+  }
+
+  if (swrInFlight.has(key)) {
+    return swrInFlight.get(key);
+  }
+
+  const reqPromise = rawGet(url, config)
+    .then((res) => {
+      if (res?.status >= 200 && res?.status < 300) {
+        setSwrEntry(key, res);
+      }
+      return res;
+    })
+    .finally(() => {
+      swrInFlight.delete(key);
+    });
+
+  swrInFlight.set(key, reqPromise);
+  return reqPromise;
+};
+
+export function clearApiGetCache() {
+  swrCache.clear();
+}
 
 export default apiClient;

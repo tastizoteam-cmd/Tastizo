@@ -226,6 +226,11 @@
 .touch-none { touch-action: none; }
 .touch-pan-x { touch-action: pan-x; }
 
+.overflow-x-auto {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+
 /* Google Places Autocomplete dropdown should overlay modals */
 .pac-container {
   z-index: 999999 !important;

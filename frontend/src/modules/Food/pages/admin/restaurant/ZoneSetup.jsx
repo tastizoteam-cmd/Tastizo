@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
-import { MapPin, Plus, Search, Edit, Trash2, Eye, Map, Bike } from "lucide-react"
+import { MapPin, Plus, Search, Edit, Trash2, Eye, Map, Bike, Clock } from "lucide-react"
 import { adminAPI } from "@food/api"
+import { toast } from "sonner"
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
@@ -12,6 +13,7 @@ export default function ZoneSetup() {
   const [zones, setZones] = useState([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState("")
+  const [togglingZoneId, setTogglingZoneId] = useState(null)
 
   useEffect(() => {
     fetchZones()
@@ -32,6 +34,38 @@ export default function ZoneSetup() {
     }
   }
 
+
+  const handleToggleComingSoon = async (zone) => {
+    const zoneId = zone?._id || zone?.id
+    if (!zoneId) return
+    const nextValue = !zone.isComingSoon
+    try {
+      setTogglingZoneId(zoneId)
+      const response = await adminAPI.updateZone(zoneId, { isComingSoon: nextValue })
+      if (response.data?.success) {
+        setZones((prev) =>
+          prev.map((z) =>
+            (z._id || z.id) === zoneId ? { ...z, isComingSoon: nextValue } : z
+          )
+        )
+        try {
+          localStorage.removeItem("userZoneId")
+          localStorage.removeItem("userZoneStatus")
+          localStorage.removeItem("userZone")
+        } catch {}
+        toast.success(
+          nextValue
+            ? `"${zone.name || zone.zoneName}" marked as Coming Soon (orders paused)`
+            : `"${zone.name || zone.zoneName}" is now live for user orders`
+        )
+      }
+    } catch (error) {
+      debugError("Error updating coming soon status:", error)
+      toast.error(error?.response?.data?.message || "Failed to update zone status")
+    } finally {
+      setTogglingZoneId(null)
+    }
+  }
 
   const handleDeleteZone = async (zoneId) => {
     if (!window.confirm("Are you sure you want to delete this zone?")) {
@@ -171,11 +205,18 @@ export default function ZoneSetup() {
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-slate-600">Status:</span>
-                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                      zone.isActive ? "bg-green-100 text-green-800" : "bg-slate-100 text-slate-800"
-                    }`}>
-                      {zone.isActive ? "Active" : "Inactive"}
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                        zone.isActive ? "bg-green-100 text-green-800" : "bg-slate-100 text-slate-800"
+                      }`}>
+                        {zone.isActive ? "Active" : "Inactive"}
+                      </span>
+                      {zone.isComingSoon && (
+                        <span className="px-2 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
+                          Coming Soon
+                        </span>
+                      )}
+                    </div>
                   </div>
                   {zone.coordinates && zone.coordinates.length > 0 && (
                     <div className="flex items-center justify-between">
@@ -183,6 +224,27 @@ export default function ZoneSetup() {
                       <span className="font-medium text-slate-900">{zone.coordinates.length}</span>
                     </div>
                   )}
+                  <div className="pt-2 border-t border-slate-100">
+                    <button
+                      type="button"
+                      disabled={togglingZoneId === (zone._id || zone.id)}
+                      onClick={() => handleToggleComingSoon(zone)}
+                      className={`w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold transition-colors disabled:opacity-60 ${
+                        zone.isComingSoon
+                          ? "bg-amber-500 text-white hover:bg-amber-600"
+                          : "bg-slate-100 text-slate-700 hover:bg-amber-50 hover:text-amber-700 border border-slate-200"
+                      }`}
+                    >
+                      <Clock className="w-3.5 h-3.5" />
+                      <span>
+                        {togglingZoneId === (zone._id || zone.id)
+                          ? "Updating..."
+                          : zone.isComingSoon
+                            ? "Coming Soon: ON (Click to Go Live)"
+                            : "Mark as Coming Soon"}
+                      </span>
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}

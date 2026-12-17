@@ -218,6 +218,10 @@ export async function createOrder(userId, dto) {
   if (!resolvedZone?._id) {
     throw new ValidationError("Service is not available at your location");
   }
+  if (resolvedZone.isComingSoon) {
+    const zoneLabel = resolvedZone.zoneName || resolvedZone.name || "this area";
+    throw new ValidationError(`Coming soon (${zoneLabel}) — orders are not open in this zone yet.`);
+  }
   if (String(restaurant.zoneId) !== String(resolvedZone._id)) {
     throw new ValidationError("Restaurant not available in your zone");
   }

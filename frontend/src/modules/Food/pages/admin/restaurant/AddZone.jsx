@@ -29,6 +29,7 @@ export default function AddZone() {
     country: "India",
     zoneName: "",
     unit: "kilometer",
+    isComingSoon: false,
   })
   
   const [coordinates, setCoordinates] = useState([])
@@ -125,6 +126,7 @@ export default function AddZone() {
           country: zoneData.country || "India",
           zoneName: zoneData.name || zoneData.zoneName || "",
           unit: zoneData.unit || "kilometer",
+          isComingSoon: zoneData.isComingSoon === true,
         })
         
         if (zoneData.coordinates && zoneData.coordinates.length > 0) {
@@ -704,7 +706,8 @@ export default function AddZone() {
         country: formData.country,
         unit: formData.unit || "kilometer",
         coordinates: validCoordinates,
-        isActive: true
+        isActive: true,
+        isComingSoon: Boolean(formData.isComingSoon),
       }
 
       debugLog("Sending zone data:", zoneData)
@@ -828,6 +831,26 @@ export default function AddZone() {
                       <option value="kilometer">Kilometers (km)</option>
                       <option value="miles">Miles (mi)</option>
                     </select>
+                  </div>
+
+                  {/* Coming Soon Toggle */}
+                  <div className="pt-2">
+                    <label className="flex items-center gap-3 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(formData.isComingSoon)}
+                        onChange={(e) => handleInputChange("isComingSoon", e.target.checked)}
+                        className="h-4 w-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500"
+                      />
+                      <div>
+                        <span className="block text-sm font-semibold text-slate-700">
+                          Coming Soon Mode
+                        </span>
+                        <span className="block text-xs text-slate-500">
+                          Restaurants can still join this zone, but users will see &quot;Coming Soon&quot; and cannot place orders.
+                        </span>
+                      </div>
+                    </label>
                   </div>
                 </div>
               </div>
