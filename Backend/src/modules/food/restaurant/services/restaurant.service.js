@@ -1346,6 +1346,17 @@ export const listApprovedRestaurants = async (query = {}) => {
 
     const zoneIdRaw = resolvedZone?._id ? String(resolvedZone._id) : '';
     const hasResolvedZone = Boolean(zoneIdRaw);
+    if (resolvedZone?.isComingSoon) {
+        return {
+            restaurants: [],
+            total: 0,
+            page,
+            limit,
+            resolvedZoneId: resolvedZone._id,
+            isComingSoon: true,
+            zoneName: resolvedZone.zoneName || resolvedZone.name || ''
+        };
+    }
     if (filter.$and && filter.$and.length === 0) {
         delete filter.$and;
     }
