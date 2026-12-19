@@ -556,6 +556,11 @@ export const adminAPI = {
       body ?? {},
       { contextModule: "admin" },
     ),
+  /** Delete restaurant (admin). */
+  deleteRestaurant: (id) =>
+    apiClient.delete(`/food/admin/restaurants/${String(id)}`, {
+      contextModule: "admin",
+    }),
   /** Restaurant menu (admin) */
   getRestaurantMenuById: (id, config = {}) =>
     apiClient.get(`/food/admin/restaurants/${id}/menu`, {
