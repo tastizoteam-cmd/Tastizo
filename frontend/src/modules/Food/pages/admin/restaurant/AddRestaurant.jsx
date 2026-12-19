@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react"
 import { getGoogleMapsApiKey } from "@food/utils/googleMapsApiKey"
 import { useNavigate } from "react-router-dom"
-import { Building2, Info, Tag, Upload, Calendar, FileText, MapPin, CheckCircle2, X, Image as ImageIcon, Clock, Loader2, Navigation } from "lucide-react"
+import { Building2, Info, Tag, Upload, Calendar, FileText, MapPin, CheckCircle2, X, Image as ImageIcon, Clock, Loader2, Navigation, LocateFixed } from "lucide-react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@food/components/ui/dialog"
 import { Input } from "@food/components/ui/input"
 import { Label } from "@food/components/ui/label"
@@ -10,6 +10,7 @@ import { adminAPI, uploadAPI, zoneAPI } from "@food/api"
 import { toast } from "sonner"
 import { EMAIL_REGEX } from "@/shared/utils/emailValidation"
 import { Loader } from "@googlemaps/js-api-loader"
+import { fetchExactGpsLocation } from "@food/utils/exactLocation"
 const debugLog = (...args) => {}
 const debugWarn = (...args) => { console.warn(...args) }
 const debugError = (...args) => { console.error(...args) }
@@ -650,6 +651,59 @@ export default function AddRestaurant() {
   const [locationSearchValue, setLocationSearchValue] = useState("")
   const [locationSuggestions, setLocationSuggestions] = useState([])
   const [isSearchingLocation, setIsSearchingLocation] = useState(false)
+  const [isDetectingLocation, setIsDetectingLocation] = useState(false)
+
+  const handleDetectExactLocation = async () => {
+    if (isDetectingLocation) return
+    setIsDetectingLocation(true)
+    try {
+      const exact = await fetchExactGpsLocation()
+      const pos = { lat: exact.latitude, lng: exact.longitude }
+      if (mapInstanceRef.current) {
+        mapInstanceRef.current.setCenter(pos)
+        mapInstanceRef.current.setZoom(17)
+      }
+      if (markerRef.current) {
+        markerRef.current.setPosition(pos)
+      } else if (mapInstanceRef.current && window.google?.maps?.Marker) {
+        markerRef.current = new window.google.maps.Marker({
+          position: pos,
+          map: mapInstanceRef.current,
+          draggable: true,
+        })
+      }
+      setStep1((prev) => ({
+        ...prev,
+        zoneId: exact.zoneId || prev.zoneId || "",
+        location: {
+          ...prev.location,
+          formattedAddress: exact.formattedAddress || prev.location.formattedAddress,
+          addressLine1: exact.addressLine1 || exact.formattedAddress || prev.location.addressLine1,
+          addressLine2: exact.addressLine2 || prev.location.addressLine2,
+          landmark: exact.landmark || prev.location.landmark,
+          area: exact.area || prev.location.area,
+          city: exact.city || prev.location.city,
+          state: exact.state || prev.location.state,
+          pincode: exact.pincode || prev.location.pincode,
+          latitude: exact.latitude,
+          longitude: exact.longitude,
+        },
+      }))
+      if (exact.formattedAddress) {
+        setLocationSearchValue(exact.formattedAddress)
+      }
+      setLocationSuggestions([])
+      toast.success(
+        exact.accuracy
+          ? `Exact location detected (±${exact.accuracy}m)`
+          : "Exact location detected"
+      )
+    } catch (error) {
+      toast.error(error?.message || "Unable to fetch exact GPS location. Please enable location access.")
+    } finally {
+      setIsDetectingLocation(false)
+    }
+  }
 
   useEffect(() => {
     if (step !== 1) return
@@ -1076,7 +1130,22 @@ export default function AddRestaurant() {
       <section className="bg-white p-4 sm:p-6 rounded-md space-y-4">
         <h2 className="text-lg font-semibold text-black">Restaurant contact & location</h2>
         <div className="relative">
-          <Label className="text-xs text-gray-700">Search location</Label>
+          <div className="flex items-center justify-between gap-2">
+            <Label className="text-xs text-gray-700">Search location</Label>
+            <button
+              type="button"
+              onClick={handleDetectExactLocation}
+              disabled={isDetectingLocation}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-orange-600 hover:text-orange-700 disabled:opacity-50"
+            >
+              {isDetectingLocation ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <LocateFixed className="w-3.5 h-3.5" />
+              )}
+              {isDetectingLocation ? "Fetching GPS..." : "Use Exact Current Location"}
+            </button>
+          </div>
           <div className="relative">
             <Input
               ref={locationSearchInputRef}

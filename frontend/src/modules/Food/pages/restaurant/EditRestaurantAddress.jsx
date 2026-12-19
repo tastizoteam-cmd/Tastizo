@@ -2,9 +2,10 @@ import { useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
 import useRestaurantBackNavigation from "@food/hooks/useRestaurantBackNavigation"
 import Lenis from "lenis"
-import { ArrowLeft, ChevronDown } from "lucide-react"
+import { ArrowLeft, ChevronDown, LocateFixed, Loader2 } from "lucide-react"
 import BottomPopup from "@delivery/components/BottomPopup"
 import { restaurantAPI } from "@food/api"
+import { fetchExactGpsLocation } from "@food/utils/exactLocation"
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
@@ -26,6 +27,8 @@ export default function EditRestaurantAddress() {
   const [selectedOption, setSelectedOption] = useState("minor_correction") // "update_address" or "minor_correction"
   const [lat, setLat] = useState(DEFAULT_LAT)
   const [lng, setLng] = useState(DEFAULT_LNG)
+  const [detectingLocation, setDetectingLocation] = useState(false)
+  const [locationNotice, setLocationNotice] = useState("")
 
   // Form states for detailed address editing
   const [addressLine1, setAddressLine1] = useState("")
@@ -192,6 +195,33 @@ export default function EditRestaurantAddress() {
     }
   }
 
+  const handleUseCurrentLocation = async () => {
+    if (detectingLocation) return
+    setDetectingLocation(true)
+    setLocationNotice("")
+    try {
+      const exact = await fetchExactGpsLocation()
+      setLat(exact.latitude)
+      setLng(exact.longitude)
+      if (exact.addressLine1) setAddressLine1(exact.addressLine1)
+      if (exact.addressLine2) setAddressLine2(exact.addressLine2)
+      if (exact.area) setArea(exact.area)
+      if (exact.city) setCity(exact.city)
+      if (exact.state) setState(exact.state)
+      if (exact.pincode) setPincode(exact.pincode)
+      if (exact.landmark) setLandmark(exact.landmark)
+      setLocationNotice(
+        exact.accuracy
+          ? `Exact GPS fetched (±${exact.accuracy}m accuracy)`
+          : "Exact GPS coordinates fetched"
+      )
+    } catch (error) {
+      alert(error?.message || "Unable to fetch current GPS location. Please check location permissions.")
+    } finally {
+      setDetectingLocation(false)
+    }
+  }
+
   // Get simplified address for navbar
   const getSimplifiedAddress = (fullAddress) => {
     const parts = fullAddress.split(",").map(p => p.trim())
@@ -311,7 +341,25 @@ export default function EditRestaurantAddress() {
             </div>
 
             <div className="bg-gray-50 p-4 rounded-xl space-y-4 border border-gray-100">
-              <span className="block text-xs font-bold text-gray-700 uppercase tracking-wider">Map Coordinates</span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="block text-xs font-bold text-gray-700 uppercase tracking-wider">Map Coordinates</span>
+                <button
+                  type="button"
+                  onClick={handleUseCurrentLocation}
+                  disabled={detectingLocation}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#2A9C64] hover:bg-[#238253] disabled:opacity-60 text-white text-xs font-semibold transition-colors"
+                >
+                  {detectingLocation ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <LocateFixed className="w-3.5 h-3.5" />
+                  )}
+                  {detectingLocation ? "Fetching GPS..." : "Use Exact Current Location"}
+                </button>
+              </div>
+              {locationNotice && (
+                <p className="text-xs font-medium text-[#2A9C64]">{locationNotice}</p>
+              )}
               
               <div className="grid grid-cols-2 gap-4">
                 <div>

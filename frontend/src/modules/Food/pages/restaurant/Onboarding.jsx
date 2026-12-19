@@ -4,7 +4,7 @@ import { useSmoothScroll } from "@/shared/hooks/useSmoothScroll"
 import { Input } from "@food/components/ui/input"
 import { Button } from "@food/components/ui/button"
 import { Label } from "@food/components/ui/label"
-import { Image as ImageIcon, Upload, Clock, Calendar as CalendarIcon, Sparkles, X, LogOut, FileText } from "lucide-react"
+import { Image as ImageIcon, Upload, Clock, Calendar as CalendarIcon, Sparkles, X, LogOut, FileText, LocateFixed, Loader2 } from "lucide-react"
 import { Popover, PopoverContent, PopoverTrigger } from "@food/components/ui/popover"
 import { Calendar } from "@food/components/ui/calendar"
 import {
@@ -25,6 +25,7 @@ import { getGoogleMapsApiKey } from "@food/utils/googleMapsApiKey"
 import { clearModuleAuth, clearAuthData } from "@food/utils/auth"
 import { ImageSourcePicker } from "@food/components/ImageSourcePicker"
 import { EMAIL_REGEX } from "@/shared/utils/emailValidation"
+import { fetchExactGpsLocation } from "@food/utils/exactLocation"
 const debugLog = (...args) => console.log('[Onboarding]', ...args)
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
@@ -596,6 +597,45 @@ export default function RestaurantOnboarding() {
   const [locationSearchValue, setLocationSearchValue] = useState("")
   const [locationSuggestions, setLocationSuggestions] = useState([])
   const [isSearchingLocation, setIsSearchingLocation] = useState(false)
+  const [isDetectingLocation, setIsDetectingLocation] = useState(false)
+
+  const handleDetectExactLocation = async () => {
+    if (isDetectingLocation) return
+    setIsDetectingLocation(true)
+    try {
+      const exact = await fetchExactGpsLocation()
+      setStep1((prev) => ({
+        ...prev,
+        zoneId: exact.zoneId || prev.zoneId || "",
+        location: {
+          ...prev.location,
+          formattedAddress: exact.formattedAddress || prev.location?.formattedAddress || "",
+          addressLine1: exact.addressLine1 || prev.location?.addressLine1 || "",
+          addressLine2: exact.addressLine2 || prev.location?.addressLine2 || "",
+          landmark: exact.landmark || prev.location?.landmark || "",
+          area: exact.area || prev.location?.area || "",
+          city: exact.city || prev.location?.city || "",
+          state: exact.state || prev.location?.state || "",
+          pincode: exact.pincode || prev.location?.pincode || "",
+          latitude: exact.latitude,
+          longitude: exact.longitude,
+        },
+      }))
+      if (exact.formattedAddress) {
+        setLocationSearchValue(exact.formattedAddress)
+      }
+      setLocationSuggestions([])
+      toast.success(
+        exact.accuracy
+          ? `Exact location detected (±${exact.accuracy}m)`
+          : "Exact location detected"
+      )
+    } catch (error) {
+      toast.error(error?.message || "Unable to fetch exact GPS location. Please enable location access.")
+    } finally {
+      setIsDetectingLocation(false)
+    }
+  }
 
   const getPreviewImageUrl = (value) => {
     if (!value) return null
@@ -1790,7 +1830,22 @@ export default function RestaurantOnboarding() {
             </p>
           </div>
           <div className="relative">
-            <Label className="text-xs text-gray-700">Search location</Label>
+            <div className="flex items-center justify-between gap-2">
+              <Label className="text-xs text-gray-700">Search location</Label>
+              <button
+                type="button"
+                onClick={handleDetectExactLocation}
+                disabled={isDetectingLocation || !isEditing}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-orange-600 hover:text-orange-700 disabled:opacity-50"
+              >
+                {isDetectingLocation ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <LocateFixed className="w-3.5 h-3.5" />
+                )}
+                {isDetectingLocation ? "Fetching GPS..." : "Use Exact Current Location"}
+              </button>
+            </div>
             <div className="relative">
               <Input
                 ref={locationSearchInputRef}
