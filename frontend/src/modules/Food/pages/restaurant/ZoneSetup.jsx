@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef } from "react"
 import { useNavigate } from "react-router-dom"
 import useRestaurantBackNavigation from "@food/hooks/useRestaurantBackNavigation"
-import { MapPin, Search, Save, Loader2, ArrowLeft } from "lucide-react"
+import { MapPin, Search, Save, Loader2, ArrowLeft, LocateFixed } from "lucide-react"
 import RestaurantNavbar from "@food/components/restaurant/RestaurantNavbar"
 import { restaurantAPI } from "@food/api"
 import { getGoogleMapsApiKey } from "@food/utils/googleMapsApiKey"
+import { fetchExactGpsLocation } from "@food/utils/exactLocation"
 import { Loader } from "@googlemaps/js-api-loader"
 
 const debugLog = (...args) => console.log("[ZoneSetup]", ...args)
@@ -63,6 +64,8 @@ export default function ZoneSetup() {
   const [googleMapsApiKey, setGoogleMapsApiKey] = useState("")
   const [mapLoading, setMapLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [detectingLocation, setDetectingLocation] = useState(false)
+  const [saveError, setSaveError] = useState("")
   const [restaurantData, setRestaurantData] = useState(null)
   const [locationSearch, setLocationSearch] = useState("")
   const [selectedLocation, setSelectedLocation] = useState(null)
@@ -352,6 +355,38 @@ export default function ZoneSetup() {
     markerRef.current = marker
   }
 
+  const handleDetectCurrentLocation = async () => {
+    if (detectingLocation) return
+    setDetectingLocation(true)
+    setSaveError("")
+    try {
+      const exact = await fetchExactGpsLocation()
+      const address =
+        exact.formattedAddress || `${exact.latitude.toFixed(6)}, ${exact.longitude.toFixed(6)}`
+      if (mapInstanceRef.current) {
+        mapInstanceRef.current.setCenter({ lat: exact.latitude, lng: exact.longitude })
+        mapInstanceRef.current.setZoom(17)
+      }
+      updateMarker(exact.latitude, exact.longitude, address)
+      setLocationSearch(address)
+      setSelectedAddress(address)
+      setSelectedLocation({
+        lat: exact.latitude,
+        lng: exact.longitude,
+        address,
+      })
+      if (!exact.zoneId) {
+        setSaveError(
+          "Detected location is outside all active service zones. Please pin inside an active zone or create a zone for this area."
+        )
+      }
+    } catch (error) {
+      alert(error?.message || "Unable to fetch current GPS location. Please check location permissions.")
+    } finally {
+      setDetectingLocation(false)
+    }
+  }
+
   const formatAddress = (location) => {
     if (!location) return ""
     
@@ -382,6 +417,7 @@ export default function ZoneSetup() {
 
     try {
       setSaving(true)
+      setSaveError("")
       
       const { lat, lng, address } = selectedLocation
       
@@ -407,7 +443,12 @@ export default function ZoneSetup() {
       }
     } catch (error) {
       debugError("Error saving location:", error)
-      alert(error.response?.data?.message || "Failed to save location. Please try again.")
+      const msg =
+        error.response?.data?.error ||
+        error.response?.data?.message ||
+        "Failed to save location. Please try again."
+      setSaveError(msg)
+      alert(msg)
     } finally {
       setSaving(false)
     }
@@ -440,8 +481,8 @@ export default function ZoneSetup() {
 
         {/* Search Bar */}
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 mb-6">
-          <div className="flex items-center gap-3">
-            <div className="flex-1 relative">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex-1 min-w-[220px] relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
               <input
                 ref={autocompleteInputRef}
@@ -452,6 +493,24 @@ export default function ZoneSetup() {
                 className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent"
               />
             </div>
+            <button
+              type="button"
+              onClick={handleDetectCurrentLocation}
+              disabled={detectingLocation}
+              className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors disabled:bg-emerald-400 disabled:cursor-not-allowed"
+            >
+              {detectingLocation ? (
+                <>
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  <span>Fetching GPS...</span>
+                </>
+              ) : (
+                <>
+                  <LocateFixed className="w-5 h-5" />
+                  <span>Use Current Location</span>
+                </>
+              )}
+            </button>
             <button
               onClick={handleSaveLocation}
               disabled={!selectedLocation || saving}
@@ -478,6 +537,11 @@ export default function ZoneSetup() {
               <p className="text-xs text-gray-500 mt-1">
                 Coordinates: {selectedLocation.lat.toFixed(6)}, {selectedLocation.lng.toFixed(6)}
               </p>
+            </div>
+          )}
+          {saveError && (
+            <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">
+              {saveError}
             </div>
           )}
         </div>
