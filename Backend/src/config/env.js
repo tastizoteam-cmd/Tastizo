@@ -73,6 +73,7 @@ export const config = {
     whatsappPhoneNumberId: sanitizeEnvValue(process.env.WHATSAPP_PHONE_NUMBER_ID),
     whatsappDisplayPhoneNumber: sanitizeEnvValue(process.env.WHATSAPP_DISPLAY_PHONE_NUMBER),
     whatsappApiVersion: sanitizeEnvValue(process.env.WHATSAPP_API_VERSION) || 'v21.0',
+    whatsappVerifyToken: sanitizeEnvValue(process.env.WHATSAPP_VERIFY_TOKEN) || 'tastizo_whatsapp_verify_2026',
 
 
     // Rate limiting

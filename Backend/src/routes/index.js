@@ -21,6 +21,7 @@ import * as bogoController from "../modules/food/admin/controllers/bogo.controll
 import { requireRoles } from "../core/roles/role.middleware.js";
 import { getQueuesController } from "../controllers/admin.controller.js";
 import webhookRoutes from "../core/payments/routes/webhook.routes.js"; // ✅ NEW
+import whatsappWebhookRoutes from "./whatsappWebhook.routes.js";
 import searchRoutes from "../modules/food/search/routes/search.routes.js";
 import { cacheResponse } from "../middleware/cache.js";
 
@@ -91,6 +92,7 @@ router.use(
 );
 router.use("/v1/food/payments", authMiddleware, paymentRoutes);
 router.use("/v1/payments/webhook", webhookRoutes); // ✅ NEW: Public Webhook
+router.use("/v1/whatsapp/webhook", whatsappWebhookRoutes);
 router.use("/v1/fcm-tokens", fcmRoutes);
 router.use("/fcm-tokens", fcmRoutes);
 
