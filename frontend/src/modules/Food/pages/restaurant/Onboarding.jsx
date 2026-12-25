@@ -26,6 +26,7 @@ import { clearModuleAuth, clearAuthData } from "@food/utils/auth"
 import { ImageSourcePicker } from "@food/components/ImageSourcePicker"
 import { EMAIL_REGEX } from "@/shared/utils/emailValidation"
 import { fetchExactGpsLocation } from "@food/utils/exactLocation"
+import { compressImageForUpload } from "@food/utils/compressImage"
 const debugLog = (...args) => console.log('[Onboarding]', ...args)
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
@@ -1599,38 +1600,54 @@ export default function RestaurantOnboarding() {
         if (menuFiles.length === 0) {
           throw new Error("At least one menu image must be uploaded")
         }
-        menuFiles.forEach((file) => formData.append("menuImages", file))
-
         if (!isUploadableFile(step2.profileImage)) {
           throw new Error("Restaurant profile image is required")
         }
-        formData.append("profileImage", step2.profileImage)
+        if (!isUploadableFile(step3.panImage)) {
+          throw new Error("PAN image is required")
+        }
+        if (step3.gstRegistered && !isUploadableFile(step3.gstImage)) {
+          throw new Error("GST image is required when GST registered")
+        }
+        if (!isUploadableFile(step3.fssaiImage)) {
+          throw new Error("FSSAI image is required")
+        }
+
+        const [
+          compressedMenus,
+          compressedProfile,
+          compressedPan,
+          compressedGst,
+          compressedFssai,
+        ] = await Promise.all([
+          Promise.all(menuFiles.map((file) => compressImageForUpload(file))),
+          compressImageForUpload(step2.profileImage),
+          compressImageForUpload(step3.panImage),
+          step3.gstRegistered
+            ? compressImageForUpload(step3.gstImage)
+            : Promise.resolve(null),
+          compressImageForUpload(step3.fssaiImage),
+        ])
+
+        compressedMenus.forEach((file) => formData.append("menuImages", file))
+        formData.append("profileImage", compressedProfile)
 
         // Step 3
         formData.append("panNumber", step3.panNumber || "")
         formData.append("nameOnPan", step3.nameOnPan || "")
-        if (!isUploadableFile(step3.panImage)) {
-          throw new Error("PAN image is required")
-        }
-        formData.append("panImage", step3.panImage)
+        formData.append("panImage", compressedPan)
 
         formData.append("gstRegistered", step3.gstRegistered ? "true" : "false")
         if (step3.gstRegistered) {
           formData.append("gstNumber", step3.gstNumber || "")
           formData.append("gstLegalName", step3.gstLegalName || "")
           formData.append("gstAddress", step3.gstAddress || "")
-          if (!isUploadableFile(step3.gstImage)) {
-            throw new Error("GST image is required when GST registered")
-          }
-          formData.append("gstImage", step3.gstImage)
+          formData.append("gstImage", compressedGst)
         }
 
         formData.append("fssaiNumber", step3.fssaiNumber || "")
         formData.append("fssaiExpiry", step3.fssaiExpiry || "")
-        if (!isUploadableFile(step3.fssaiImage)) {
-          throw new Error("FSSAI image is required")
-        }
-        formData.append("fssaiImage", step3.fssaiImage)
+        formData.append("fssaiImage", compressedFssai)
 
         formData.append("accountNumber", step3.accountNumber || "")
         formData.append("ifscCode", (step3.ifscCode || "").toUpperCase())

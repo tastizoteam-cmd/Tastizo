@@ -1499,7 +1499,9 @@ export const restaurantAPI = {
     if (!formData || !(formData instanceof FormData)) {
       return Promise.reject(new Error("FormData is required"));
     }
-    return apiClient.post("/food/restaurant/register", formData);
+    return apiClient.post("/food/restaurant/register", formData, {
+      timeout: 180000,
+    });
   },
   /** Public: list approved restaurants for user app */
   getRestaurants: (params = {}, config = {}) =>
@@ -1814,7 +1816,9 @@ export const deliveryAPI = {
         new Error("FormData with details and document files is required"),
       );
     }
-    return apiClient.post("/food/delivery/register", formData);
+    return apiClient.post("/food/delivery/register", formData, {
+      timeout: 180000,
+    });
   },
   /** PATCH /food/delivery/profile - complete profile after OTP (Bearer token required). */
   completeProfile: (formData) => {
@@ -1825,6 +1829,7 @@ export const deliveryAPI = {
     }
     return apiClient.patch("/food/delivery/profile", formData, {
       contextModule: "delivery",
+      timeout: 180000,
     });
   },
   /** PATCH /food/delivery/profile/details - JSON updates (vehicle number, etc). */
@@ -2509,6 +2514,7 @@ export const uploadAPI = {
 
     return apiClient.post("/uploads/image", formData, {
       headers: { "Content-Type": "multipart/form-data" },
+      timeout: 120000,
     });
   },
   /**

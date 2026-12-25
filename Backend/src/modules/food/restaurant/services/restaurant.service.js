@@ -342,26 +342,37 @@ export const registerRestaurant = async (payload, files) => {
     }
 
     const images = {};
-
-    if (files?.profileImage?.[0]) {
-        images.profileImage = await uploadImageBuffer(files.profileImage[0].buffer, 'food/restaurants/profile');
-    }
-    if (files?.panImage?.[0]) {
-        images.panImage = await uploadImageBuffer(files.panImage[0].buffer, 'food/restaurants/pan');
-    }
-    if (files?.gstImage?.[0]) {
-        images.gstImage = await uploadImageBuffer(files.gstImage[0].buffer, 'food/restaurants/gst');
-    }
-    if (files?.fssaiImage?.[0]) {
-        images.fssaiImage = await uploadImageBuffer(files.fssaiImage[0].buffer, 'food/restaurants/fssai');
-    }
-
     let menuImages = [];
-    if (files?.menuImages?.length) {
-        menuImages = await Promise.all(
-            files.menuImages.map((file) => uploadImageBuffer(file.buffer, 'food/restaurants/menu'))
-        );
-    }
+
+    await Promise.all([
+        files?.profileImage?.[0]
+            ? uploadImageBuffer(files.profileImage[0].buffer, 'food/restaurants/profile').then((url) => {
+                  images.profileImage = url;
+              })
+            : Promise.resolve(),
+        files?.panImage?.[0]
+            ? uploadImageBuffer(files.panImage[0].buffer, 'food/restaurants/pan').then((url) => {
+                  images.panImage = url;
+              })
+            : Promise.resolve(),
+        files?.gstImage?.[0]
+            ? uploadImageBuffer(files.gstImage[0].buffer, 'food/restaurants/gst').then((url) => {
+                  images.gstImage = url;
+              })
+            : Promise.resolve(),
+        files?.fssaiImage?.[0]
+            ? uploadImageBuffer(files.fssaiImage[0].buffer, 'food/restaurants/fssai').then((url) => {
+                  images.fssaiImage = url;
+              })
+            : Promise.resolve(),
+        files?.menuImages?.length
+            ? Promise.all(
+                  files.menuImages.map((file) => uploadImageBuffer(file.buffer, 'food/restaurants/menu'))
+              ).then((urls) => {
+                  menuImages = urls;
+              })
+            : Promise.resolve(),
+    ]);
 
 
 
