@@ -40,6 +40,10 @@ export const compressImageForUpload = async (
     const ctx = canvas.getContext("2d");
     if (!ctx) return file;
 
+    if (type === "image/png" || type === "image/webp") {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, dstW, dstH);
+    }
     ctx.drawImage(img, 0, 0, dstW, dstH);
 
     const blob = await new Promise((resolve) =>
